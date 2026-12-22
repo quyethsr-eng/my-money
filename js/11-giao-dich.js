@@ -14,10 +14,11 @@
     .sort((a, b) => coDinh(a) - coDinh(b) || a.thuTu - b.thuTu)
     .map((d) => `<option value="${MM.thoat(d.id)}"${d.id === chon ? ' selected' : ''}>${MM.thoat(d.ten)}</option>`).join('');
 
+  const tenGhi = (loai) => (loai === 'thu' ? 'Ghi khoản thu' : 'Ghi khoản chi');
   function bieuMau(g, moi) {
     const kh = g.khoanId && MM.D.khoan.find((k) => k.id === g.khoanId);
     const khoaNgay = kh && kh.chuKy === 'ngay';
-    UI.moTo(`<form data-gui="${moi ? 'themGiaoDich' : 'suaGiaoDich'}" data-id="${MM.thoat(g.id)}"><h2 id="toTen">${moi ? 'Ghi thu chi' : kh ? `Sửa: ${MM.thoat(kh.ten)}` : 'Sửa giao dịch'}</h2>
+    UI.moTo(`<form data-gui="${moi ? 'themGiaoDich' : 'suaGiaoDich'}" data-id="${MM.thoat(g.id)}"><h2 id="toTen">${moi ? tenGhi(g.loai) : kh ? `Sửa: ${MM.thoat(kh.ten)}` : 'Sửa giao dịch'}</h2>
       ${kh ? '' : `<fieldset class="loai" aria-label="Loại">${['chi', 'thu'].map((l) => `<label><input type="radio" name="loai" value="${l}"${g.loai === l ? ' checked' : ''}><span>${l === 'chi' ? 'Chi' : 'Thu'}</span></label>`).join('')}</fieldset>`}
       ${UI.oTien('soTien', 'Số tiền', g.soTien)}
       ${kh ? '' : `<label>Danh mục<select name="danhMucId">${luaChon(g.loai, g.danhMucId)}</select></label>`}
@@ -29,6 +30,7 @@
   }
   document.addEventListener('change', (e) => {
     if (e.target.name !== 'loai' || !e.target.closest('#to')) return;
+    if (e.target.form.dataset.gui === 'themGiaoDich') UI.$('#toTen').textContent = tenGhi(e.target.value);
     const o = UI.$('#to [name=danhMucId]');
     if (o) o.innerHTML = luaChon(e.target.value, '');
   });

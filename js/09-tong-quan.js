@@ -18,10 +18,14 @@
     return `<div class="ngan-sach${vuot ? ' vuot' : ''}"><div class="dong"><span>${ten}</span><span><b class="tien">${MM.tien(x.daChi)}</b> / <span class="tien">${MM.tien(x.muc)}</span></span></div>
       <div class="thanh" aria-hidden="true"><i style="width:${x.muc ? Math.min(100, (x.daChi / x.muc) * 100) : 0}%"></i></div><small>${vuot ? `Vượt ${MM.tien(-x.con)}` : `Còn ${MM.tien(x.con)}`}</small></div>`;
   };
+  function tuanTruoc(nay) {
+    const t2 = MM.congNgay(MM.dauTuan(nay), -7), x = NV.tongKetTuan(t2);
+    return `${x.cn >= MM.D.thietLap.ngayBatDau && x.muc ? `<div class="dong" id="tuanTruoc"><span>Tuần trước</span><b class="${x.con < 0 ? 'vuot' : 'thu'}">${x.con < 0 ? 'Vượt' : 'Dư'} ${MM.tien(Math.abs(x.con))}</b></div>` : ''}<button type="button" class="hang lien-ket" data-lam="moTongKetTuan">Xem tổng kết tuần</button>`;
+  }
   function theNganSach(thang, nay) {
     const dangXem = thang === nay.slice(0, 7), x = NV.nganSachThang(thang);
     if (!x.muc && !NV.mucNganSach(nay).soTien) return '';
-    return `<section class="the" id="theNganSach"><div class="dau-the"><h2>Ngân sách ngày thường</h2></div>${dangXem ? thanh('Hôm nay', NV.nganSach(nay, nay)) + thanh('Tuần này', NV.nganSachTuan(nay)) : ''}${thanh(MM.thangHienThi(thang), x)}</section>`;
+    return `<section class="the" id="theNganSach"><div class="dau-the"><h2>Ngân sách ngày thường</h2></div>${dangXem ? thanh('Hôm nay', NV.nganSach(nay, nay)) + thanh('Tuần này', NV.nganSachTuan(nay)) : ''}${thanh(MM.thangHienThi(thang), x)}${dangXem ? tuanTruoc(nay) : ''}</section>`;
   }
   function theChiPhi(thang) {
     const ds = NV.trongThang(thang).filter((g) => g.loai === 'chi'), tong = NV.tong(ds).chi;

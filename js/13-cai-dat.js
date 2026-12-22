@@ -9,7 +9,7 @@
     <form data-gui="batDau" class="the">${UI.oTien('soDu', 'Số dư ban đầu', 0)}
       <label>Tính từ ngày<input type="date" name="ngay" value="${MM.homNayISO()}" max="${MM.homNayISO()}"></label>
       <p class="loi" role="alert"></p><button class="nut chinh rong">Bắt đầu</button></form>
-    <p class="giua"><button type="button" class="lien-ket" data-lam="khoiPhuc">Khôi phục từ bản sao lưu</button></p>
+    <p class="giua"><button type="button" class="lien-ket" data-lam="khoiPhuc">Khôi phục từ bản sao lưu</button><br><button type="button" class="lien-ket" data-lam="cachChuyen">Cách chuyển dữ liệu từ máy khác</button></p>
     <p class="phu giua">MY MONEY v${MM.PHIEN_BAN}</p>`;
   UI.gui.batDau = async (d) => {
     await NV.khoiTao({ soDuBanDau: MM.docTien(d.soDu) || 0, ngayBatDau: d.ngay });
@@ -29,8 +29,8 @@
     }).join('');
     const dm = (loai) => MM.D.danhMuc.filter((x) => x.loai === loai).map((x) => `<button type="button" class="hang" data-lam="suaDanhMuc" data-id="${MM.thoat(x.id)}">${UI.hinh(x.id, x.loai)}<span>${MM.thoat(x.ten)}${x.nhom ? `<small>${tenNhom[x.nhom]}</small>` : ''}</span><span class="phu">${x.an ? 'Đang ẩn ' : ''}${UI.bt('phai')}</span></button>`).join('');
     return `${UI.tieuDe('Cài đặt')}
-      <section class="the"><h2>Sao lưu dữ liệu</h2><p class="phu">Lần gần nhất: ${t.lanSaoLuu ? MM.gioHienThi(t.lanSaoLuu) : 'chưa sao lưu lần nào'}. Dữ liệu chỉ nằm trên máy này, hãy sao lưu mỗi tuần.</p>
-        <p><button type="button" class="nut chinh rong" data-lam="saoLuu">${UI.bt('tai')} Sao lưu ra tệp</button></p><button type="button" class="nut rong" data-lam="khoiPhuc">${UI.bt('mo')} Khôi phục từ tệp</button></section>
+      <section class="the"><h2>Sao lưu dữ liệu</h2><p class="phu">Lần gần nhất: ${t.lanSaoLuu ? MM.gioHienThi(t.lanSaoLuu) : 'chưa sao lưu lần nào'}. Dữ liệu chỉ nằm trên máy này, hãy sao lưu mỗi tuần.${UI.laIPhone() ? ' Trong bảng chia sẻ, chọn Lưu vào Tệp, nên chọn iCloud Drive.' : ''}</p>
+        <p><button type="button" class="nut chinh rong" data-lam="saoLuu">${UI.bt('tai')} Sao lưu ra tệp</button></p><button type="button" class="nut rong" data-lam="khoiPhuc">${UI.bt('mo')} Khôi phục từ tệp</button><button type="button" class="hang lien-ket" data-lam="cachChuyen">Chuyển dữ liệu sang iPhone</button></section>
       <section class="the"><h2>Số dư ban đầu</h2><button type="button" class="hang" data-lam="suaSoDu"><span class="hinh xanh">${UI.bt('lop')}</span><span>Từ ngày ${MM.ngayHienThi(t.ngayBatDau)}</span><span class="tien">${MM.tien(t.soDuBanDau)}</span></button></section>
       <section class="the"><h2>Chi định kỳ</h2>${khoan('chi')}<button type="button" class="hang lien-ket" data-lam="themKhoanThang">Thêm khoản chi hằng tháng</button></section>
       <section class="the"><h2>Nút chi nhanh</h2>${UI.hangNutNhanh()}</section>
@@ -144,6 +144,14 @@
     UI.ve(); UI.tin(`Đã tạo ${ten}. Hãy kiểm tra tệp đã được lưu.`);
   };
 
+  // ----- Hướng dẫn chuyển dữ liệu sang máy hoặc địa chỉ khác -----
+  UI.lam.cachChuyen = () => UI.moTo(`<h2 id="toTen">Chuyển dữ liệu sang iPhone</h2><p class="phu">Mỗi máy, mỗi trình duyệt, mỗi địa chỉ app giữ dữ liệu riêng và không tự đồng bộ.</p>
+    <ol class="cac-buoc"><li>Trên <b>máy cũ</b>: mở MY MONEY, vào Cài đặt, bấm <b>Sao lưu ra tệp</b>.</li><li>Đưa tệp .json sang iPhone, ví dụ qua iCloud Drive hoặc gửi email cho chính mình. Tệp không có mật khẩu, đừng gửi vào nhóm.</li>
+      <li>Trên <b>iPhone</b>: mở app từ biểu tượng ngoài màn hình chính, vào Cài đặt, bấm <b>Khôi phục từ tệp</b>. Dữ liệu đang có trên iPhone sẽ được thay; đã ghi gì trên iPhone thì sao lưu trước.</li>
+      <li>So số giao dịch và số dư ở hai máy. Khớp thì từ đó chỉ ghi trên iPhone.</li></ol>
+    ${MM.D.thietLap.ngayBatDau ? `<div class="the" id="soMayNay"><h3 style="margin-top:0">Máy này đang có</h3><div class="dong"><span>Số giao dịch</span><b>${MM.D.giaoDich.length}</b></div><div class="dong"><span>Số dư</span><b class="tien">${MM.tien(NV.soDu(MM.homNayISO()))}</b></div></div>` : ''}
+    <button type="button" class="nut rong" data-lam="dongTo">Đóng</button>`);
+
   // ----- Khôi phục -----
   let banCho = null;
   UI.lam.khoiPhuc = async () => {
@@ -173,7 +181,7 @@
   UI.gui.thayDuLieu = async () => {
     await MM.kho.thayToanBo(banCho.duLieu);
     banCho = null; UI.ngayXem = null; UI.hienTai = 'homNay';
-    UI.dongTo(); UI.ve(); UI.tin(`Đã khôi phục ${MM.D.giaoDich.length} giao dịch.`);
+    UI.dongTo(); UI.ve(); UI.tin(`Đã khôi phục ${MM.D.giaoDich.length} giao dịch. Số dư: ${MM.tien(NV.soDu(MM.homNayISO()))}.`);
   };
 
   UI.lam.hoiXoaHet = () => UI.hoi({

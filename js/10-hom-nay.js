@@ -47,22 +47,31 @@
       <div class="ds-dm">${dm.map((d) => hang(d, 'chi')).join('')}${hang({ id: 'thuPhatSinh', ten: 'Thu phát sinh' }, 'thu')}</div></section>`;
   }
 
+  // Khoản thu ghi được bất cứ ngày nào, nhiều lần trong tuần. Tổng của tuần gồm cả thu cố định đã xác nhận.
+  function theThu(ngay) {
+    const t = NV.tongKetTuan(MM.dauTuan(ngay)), so = t.ds.filter((g) => g.loai === 'thu').length;
+    const tuan = t.cn >= MM.homNayISO() ? 'Tuần này' : `Tuần ${MM.ngayNgan(t.t2)} – ${MM.ngayNgan(t.cn)}`;
+    const ds = MM.D.giaoDich.filter((g) => g.ngay === ngay && g.loai === 'thu' && !g.khoanId);
+    return `<section class="the the-thu" id="theThu"><div class="dau-thu">${UI.hinh('', 'thu')}<span><b>Khoản thu</b><small>${so ? `${tuan}: <b class="tien thu" id="thuTuan">${MM.tien(t.thu)}</b>, ${so} khoản` : `${tuan} chưa ghi khoản thu nào`}</small></span>
+      <button type="button" class="nut ghi-thu" data-lam="themPhatSinh" data-loai="thu" data-dm="thuPhatSinh">${UI.bt('them')} Ghi thu</button></div>${ds.map((g) => UI.hangGiaoDich(g)).join('')}</section>`;
+  }
+
   UI.man.homNay = () => {
     const nay = MM.homNayISO(), ngay = ngayXem(), ds = NV.khoanTrongNgay(ngay);
     const theoNgay = ds.filter((k) => k.chuKy === 'ngay'), theoTuan = ds.filter((k) => k.chuKy === 'tuan'), theoThang = ds.filter((k) => k.chuKy === 'thang');
-    const trongNgay = MM.D.giaoDich.filter((g) => g.ngay === ngay), thuPS = trongNgay.filter((g) => !g.khoanId && g.loai === 'thu');
+    const trongNgay = MM.D.giaoDich.filter((g) => g.ngay === ngay);
     const xong = NV.xongNgay(ngay), dau = MM.dauTuan(ngay);
     const ten = ngay === nay ? 'Hôm nay' : ngay === MM.congNgay(nay, -1) ? 'Hôm qua' : MM.TEN_THU[MM.thu(ngay)];
     return `${UI.tieuDe('Ghi thu chi')}${UI.dongNhac()}
       ${UI.chonKy(['Ngày trước', ngay <= MM.D.thietLap.ngayBatDau], `<b>${ten}</b>, ${MM.ngayHienThi(ngay)}`, ['Ngày sau', ngay >= nay], 'doiNgay')}
       <section class="bieu-ngu"><div><h2>${ngay === nay ? 'Hôm nay' : `Ngày ${MM.ngayNgan(ngay)}`} bạn đã chi những khoản nào?</h2>
         <p>${xong ? '<b id="xongNgay">✓ Đã ghi xong ngày này.</b>' : 'Xác nhận từng khoản bên dưới.'}<br>Tổng chi trong ngày: <b class="tien" id="chiNgay">${MM.tien(NV.tong(trongNgay).chi)}</b></p></div>${UI.hinhBang}</section>
+      ${theThu(ngay)}
       <div id="theNgay">${theoNgay.map((k) => hangKhoan(k, ngay)).join('')}</div>
       ${ngay === nay ? UI.nutNhanh() : ''}
       ${theoTuan.length ? `<div class="dau-the"><h2>Tuần ${MM.ngayNgan(dau)} – ${MM.ngayNgan(MM.congNgay(dau, 6))}</h2></div><div id="theTuan">${theoTuan.map((k) => hangKhoan(k, ngay)).join('')}</div>` : ''}
       ${theoThang.length ? `<div class="dau-the"><h2>${MM.thangHienThi(ngay.slice(0, 7))}</h2></div><div id="theThang">${theoThang.map((k) => hangKhoan(k, ngay)).join('')}</div>` : ''}
       ${chiKhac(ngay)}
-      ${thuPS.length ? `<div class="dau-the"><h2>Thu phát sinh trong ngày</h2></div><section class="the">${thuPS.map((g) => UI.hangGiaoDich(g)).join('')}</section>` : ''}
       ${UI.nhacSaoLuu()}`;
   };
 

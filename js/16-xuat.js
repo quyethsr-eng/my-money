@@ -5,10 +5,21 @@
   const tenKy = (ky) => (ky.length > 4 ? MM.thangHienThi(ky) : `Năm ${ky}`);
   const tenThang = (t) => `Tháng ${+t.slice(5)}`;
 
+  // iPad đời mới tự xưng là Macintosh, nên phải xem thêm có màn hình cảm ứng không.
+  UI.laIPhone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  // iPhone chỉ cho mở bảng chia sẻ ngay sau một lần bấm. Chuẩn bị tệp lâu quá thì xin bấm thêm lần nữa.
+  const xinBamLai = (tep) => new Promise((xong, loi) => {
+    UI.moTo(`<h2 id="toTen">Tệp đã sẵn sàng</h2><p>${MM.thoat(tep.name)}</p><button type="button" class="nut chinh rong" id="nutChiaSe">Mở bảng chia sẻ</button>`);
+    UI.$('#nutChiaSe').addEventListener('click', () => {
+      navigator.share({ files: [tep] }).then(() => xong(true), (e) => (e.name === 'AbortError' ? xong(false) : loi(e))).then(UI.dongTo);
+    });
+    UI.$('#to').addEventListener('close', () => { if (!UI.$('#nutChiaSe')) xong(false); }, { once: true });
+  });
+
   // Trao tệp cho người dùng. iPhone: bảng chia sẻ để chọn "Lưu vào Tệp". Máy tính: tải về. Trả về false nếu bấm hủy.
   UI.giaoTep = async (tep) => {
-    if (/iPhone|iPad/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [tep] })) {
-      try { await navigator.share({ files: [tep] }); } catch (e) { if (e.name === 'AbortError') return false; throw e; }
+    if (UI.laIPhone() && navigator.canShare && navigator.canShare({ files: [tep] })) {
+      try { await navigator.share({ files: [tep] }); } catch (e) { if (e.name === 'AbortError') return false; if (e.name === 'NotAllowedError') return xinBamLai(tep); throw e; }
       return true;
     }
     const a = document.createElement('a');
@@ -25,9 +36,10 @@
   const so = (value, dam) => ({ value, type: Number, format: D, ...(dam ? { fontWeight: 'bold' } : {}) });
   const rong = (...ds) => ds.map((width) => ({ width }));
 
-  function trangTinh(ky) {
-    const b = NV.baoCao(ky), laNam = ky.length === 4, tt = [];
-    const tongHop = [[{ value: `MY MONEY – Báo cáo ${tenKy(ky).toLowerCase()}`, fontWeight: 'bold', fontSize: 14 }], [chu(`Lập ngày ${MM.ngayHienThi(MM.homNayISO())}. Đơn vị: đồng.`)], [],
+  // ky là tháng hoặc năm; xuất theo khoảng ngày thì ky rỗng.
+  function trangTinh(b, ten, ky = '') {
+    const laNam = ky.length === 4, tt = [];
+    const tongHop = [[{ value: `MY MONEY – Báo cáo ${ten}`, fontWeight: 'bold', fontSize: 14 }], [chu(`Lập ngày ${MM.ngayHienThi(MM.homNayISO())}. Đơn vị: đồng.`)], [],
       dau(['Chỉ tiêu', 'Số tiền']), ...[['Tổng thu', b.thu], ['Tổng chi', b.chi], ['Chênh lệch', b.lech], ['Chi cố định', b.coDinh], ['Chi phát sinh', b.phatSinh], ['Trong đó chi cho con', b.choCon], ...(b.dieuChinh ? [['Điều chỉnh số dư (không tính vào thu, chi)', b.dieuChinh]] : [])].map(([t, n]) => [chu(t), so(n)])];
     if (laNam) {
       const m = NV.muoiHaiThang(ky);
@@ -50,11 +62,39 @@
       ...[...b.ds].reverse().map((g) => [{ value: new Date(`${g.ngay}T00:00:00Z`), type: Date, format: 'dd/mm/yyyy' }, chu(g.loai === 'thu' ? 'Thu' : 'Chi'), chu(NV.danhMuc(g.danhMucId).ten), so(g.soTien), chu(g.noiDung), chu(g.ghiChu)])] });
     return tt;
   }
-  UI.lam.xuatExcel = async () => {
-    const ky = UI.kyBaoCao(), ten = `MyMoney_${ky.length > 4 ? 'Thang' : 'Nam'}_${ky}.xlsx`;
-    const khoi = await writeXlsxFile(trangTinh(ky)).toBlob();
+  async function giaoExcel(trang, ten) {
+    const khoi = await writeXlsxFile(trang).toBlob();
     const xong = await UI.giaoTep(new File([khoi], ten, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     UI.tin(xong ? `Đã tạo ${ten}.` : 'Chưa xuất tệp.');
+  }
+  UI.lam.xuatExcel = () => {
+    const ky = UI.kyBaoCao();
+    return giaoExcel(trangTinh(NV.baoCao(ky), tenKy(ky).toLowerCase(), ky), `MyMoney_${ky.length > 4 ? 'Thang' : 'Nam'}_${ky}.xlsx`);
+  };
+
+  // ----- Excel theo khoảng ngày -----
+  const KHOANG = {
+    tuanNay: ['Tuần này', (n) => [MM.dauTuan(n), n]], tuanTruoc: ['Tuần trước', (n) => [MM.congNgay(MM.dauTuan(n), -7), MM.congNgay(MM.dauTuan(n), -1)]],
+    thangNay: ['Tháng này', (n) => [`${n.slice(0, 7)}-01`, n]], quyNay: ['Quý này', (n) => [`${n.slice(0, 5)}${String(Math.floor((n.slice(5, 7) - 1) / 3) * 3 + 1).padStart(2, '0')}-01`, n]],
+    namNay: ['Năm nay', (n) => [`${n.slice(0, 4)}-01-01`, n]],
+  };
+  UI.lam.moXuatKhoang = () => {
+    const [tu, den] = UI.khoangBaoCao(), nay = MM.homNayISO();
+    UI.moTo(`<form data-gui="xuatKhoang"><h2 id="toTen">Xuất Excel theo khoảng ngày</h2><label>Chọn nhanh<select id="chonKhoang"><option value="">Tự chọn ngày</option>${Object.entries(KHOANG).map(([v, [t]]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
+      <label>Từ ngày<input type="date" name="tu" value="${tu}" max="${nay}"></label><label>Đến ngày<input type="date" name="den" value="${den}" max="${nay}"></label>
+      <p class="phu">Tệp có số liệu thu chi của bạn, cân nhắc trước khi gửi cho người khác.</p>${UI.nutLuu('Xuất Excel')}</form>`);
+  };
+  document.addEventListener('change', (e) => {
+    if (e.target.id !== 'chonKhoang' || !e.target.value) return;
+    const f = e.target.form;
+    [f.elements.tu.value, f.elements.den.value] = KHOANG[e.target.value][1](MM.homNayISO());
+  });
+  UI.gui.xuatKhoang = async ({ tu, den }) => {
+    const loi = !MM.laNgay(tu) || !MM.laNgay(den) ? 'Chọn đủ hai ngày.' : tu > den ? 'Từ ngày phải trước hoặc bằng đến ngày.' : '';
+    const b = loi ? null : NV.baoCaoKhoang(tu, den);
+    if (loi || !b.ds.length) throw Object.assign(new Error(loi || 'Không có dữ liệu trong khoảng này.'), { choNguoiDung: true });
+    UI.dongTo();
+    await giaoExcel(trangTinh(b, `từ ${MM.ngayHienThi(tu)} đến ${MM.ngayHienThi(den)}`), `MyMoney_${tu}_den_${den}.xlsx`);
   };
 
   // ----- Trang in A4 -----
@@ -78,6 +118,6 @@
   UI.lam.inBaoCao = async () => {
     await UI.dungBanIn(UI.kyBaoCao());
     window.print();
-    if (/iPhone|iPad/.test(navigator.userAgent)) UI.tin('Muốn lưu PDF: trong khung in, bấm nút Chia sẻ rồi chọn Lưu vào Tệp.');
+    if (UI.laIPhone()) UI.tin('Muốn lưu PDF: trong khung in, bấm nút Chia sẻ rồi chọn Lưu vào Tệp.');
   };
 })();

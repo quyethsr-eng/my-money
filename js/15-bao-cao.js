@@ -1,14 +1,21 @@
-/* MY MONEY – màn hình "Báo cáo": theo tháng, theo năm, xem giao dịch từng danh mục. */
+/* MY MONEY – màn hình "Báo cáo": theo tuần, tháng, năm, xem giao dịch từng danh mục. */
 (function () {
   'use strict';
   const MM = window.MM, { UI, NV } = MM, { BD } = UI;
-  let kieu = 'thang', chonThang = null, chonNam = null; // null = tháng này, năm nay
+  let kieu = 'thang', chonTuan = null, chonThang = null, chonNam = null; // null = tuần này, tháng này, năm nay
   const coDau = (n) => (n > 0 ? '+' : '') + MM.tien(n);
   const tenThang = (t) => `Tháng ${+t.slice(5)}`;
   const kep = (x, dau, cuoi) => (x && x >= dau && x <= cuoi ? x : cuoi);
   const kyThang = () => kep(chonThang, MM.D.thietLap.ngayBatDau.slice(0, 7), MM.homNayISO().slice(0, 7));
   const kyNam = () => kep(chonNam, MM.D.thietLap.ngayBatDau.slice(0, 4), MM.homNayISO().slice(0, 4));
+  const kyTuan = () => kep(chonTuan, MM.dauTuan(MM.D.thietLap.ngayBatDau), MM.dauTuan(MM.homNayISO())); // ngày thứ Hai
   UI.kyBaoCao = () => (kieu === 'thang' ? kyThang() : kyNam());
+  // Khoảng ngày của kỳ đang xem, không quá hôm nay: điền sẵn khi xuất Excel theo khoảng.
+  UI.khoangBaoCao = () => {
+    const nay = MM.homNayISO(), [tu, den] = kieu === 'tuan' ? [kyTuan(), MM.congNgay(kyTuan(), 6)]
+      : kieu === 'thang' ? [`${kyThang()}-01`, MM.congNgay(`${MM.congThang(kyThang(), 1)}-01`, -1)] : [`${kyNam()}-01-01`, `${kyNam()}-12-31`];
+    return [tu, den > nay ? nay : den];
+  };
 
   const the = (ten, ruot, id = '') => `<section class="the"${id ? ` id="${id}"` : ''}><div class="dau-the"><h2>${ten}</h2></div>${ruot}</section>`;
   const dong = (ten, gt) => `<div class="dong"><span>${ten}</span><b class="tien">${gt}</b></div>`;
@@ -20,7 +27,8 @@
     return the('Chi theo danh mục', (b.chi ? UI.oBieuDo('Tỷ lệ chi theo danh mục, số liệu ở danh sách bên dưới', 210, BD.vanh(b.chiDm, b.chi)) : '') + xep(b.chiDm).map((d) => hang(d, b.chi, 'chi')).join(''), 'bcDanhMuc')
       + (b.thuDm.length ? the('Thu theo danh mục', xep(b.thuDm).map((d) => hang(d, b.thu, 'thu')).join('')) : '');
   }
-  const nutXuat = () => `<section class="the"><p><button type="button" class="nut chinh rong" data-lam="xuatExcel">${UI.bt('tai')} Xuất Excel</button></p><button type="button" class="nut rong" data-lam="inBaoCao">${UI.bt('mo')} In hoặc lưu PDF</button>
+  const nutKhoang = '<p></p><button type="button" class="nut rong" data-lam="moXuatKhoang">Xuất Excel theo khoảng ngày</button>';
+  const nutXuat = () => `<section class="the"><p><button type="button" class="nut chinh rong" data-lam="xuatExcel">${UI.bt('tai')} Xuất Excel</button></p><button type="button" class="nut rong" data-lam="inBaoCao">${UI.bt('mo')} In hoặc lưu PDF</button>${nutKhoang}
     <p class="phu" style="margin:10px 0 0">Tệp có số liệu thu chi của bạn, cân nhắc trước khi gửi cho người khác.</p></section>`;
 
   const theDieuChinh = (b) => (b.dieuChinh ? `<section class="the" id="bcDieuChinh">${dong('Điều chỉnh số dư', coDau(b.dieuChinh))}<p class="phu" style="margin:0">Không tính vào tổng thu, tổng chi.</p></section>` : '');
@@ -40,7 +48,7 @@
 
   function veThang(ky) {
     const b = NV.baoCao(ky);
-    if (!b.ds.length) return `<p class="the giua">Tháng này chưa có giao dịch nào.</p>${theDieuChinh(b)}`;
+    if (!b.ds.length) return `<p class="the giua">Tháng này chưa có giao dịch nào.</p>${theDieuChinh(b)}<section class="the">${nutKhoang}</section>`;
     const ngay = NV.chiTheoNgay(ky);
     return `${baO(b)}${theDieuChinh(b)}${theNhomChi(b)}${theSoSanh(ky)}${b.chi ? the('Chi theo ngày', UI.oBieuDo(`Chi từng ngày trong ${MM.thangHienThi(ky)}`, 190, BD.cotChi(ngay.map((_, i) => String(i + 1)), ngay, (i) => `Ngày ${i + 1}/${ky.slice(5)}`))) : ''}${theCoCau(b)}${nutXuat()}`;
   }
@@ -54,7 +62,7 @@
   };
   function veNam(nam) {
     const b = NV.baoCao(nam);
-    if (!b.ds.length) return `<p class="the giua">Năm này chưa có giao dịch nào.</p>${theDieuChinh(b)}`;
+    if (!b.ds.length) return `<p class="the giua">Năm này chưa có giao dịch nào.</p>${theDieuChinh(b)}<section class="the">${nutKhoang}</section>`;
     const m = NV.muoiHaiThang(nam), nay = MM.homNayISO().slice(0, 7), chua = (t) => (t.thang === nay ? ' (chưa hết tháng)' : '');
     const cacNam = NV.cacNam().map((n) => ({ nam: n, ...NV.baoCao(n) }));
     const soSanh = cacNam.length > 1
@@ -67,19 +75,43 @@
       ${theNhomChi(b)}${theCoCau(b)}${the('So sánh các năm', soSanh, 'bcNam')}${nutXuat()}`;
   }
 
+  // ----- Tổng kết tuần -----
+  const tenTuan = (t2) => `${MM.ngayNgan(t2)} – ${MM.ngayNgan(MM.congNgay(t2, 6))}`;
+  function veTuan(t2) {
+    const x = NV.tongKetTuan(t2), dangChay = x.cn >= MM.homNayISO(), dau = MM.D.thietLap.ngayBatDau;
+    const ketQua = (y, chay) => `${y.con < 0 ? 'Vượt' : chay ? 'Còn' : 'Dư'} ${MM.tien(Math.abs(y.con))}`;
+    const nganSach = x.muc ? `<div class="ngan-sach${x.con < 0 ? ' vuot' : ''}"><div class="dong lon"><span>${dangChay ? 'Tính đến hôm nay' : 'Kết quả tuần'}</span><b class="tien ${x.con < 0 ? '' : 'thu'}" id="tkKetQua">${ketQua(x, dangChay)}</b></div>
+      <div class="thanh" aria-hidden="true"><i style="width:${Math.min(100, (x.daChi / x.muc) * 100)}%"></i></div></div>${dong('Đã chi ngày thường', MM.tien(x.daChi))}${dong('Mức tối đa', MM.tien(x.muc))}`
+      : '<p class="phu">Chưa đặt mức chi. Đặt trong Cài đặt, mục Ngân sách chi ngày thường.</p>';
+    const truoc = [];
+    for (let i = 1, t = MM.congNgay(t2, -7); i <= 6 && t >= MM.dauTuan(dau); i++, t = MM.congNgay(t, -7)) truoc.push(NV.tongKetTuan(t));
+    return `${baO(x)}
+      ${the('So với mức chi tối đa', `${nganSach}${dong('Khoản khác, không tính vào mức', MM.tien(x.ngoai))}<p class="phu" style="margin:6px 0 0">Mức chi chỉ tính ${NV.mucNganSach(x.cn).tinhXang ? 'cà phê, ăn sáng và xăng' : 'cà phê và ăn sáng'}. Dư hay vượt không cộng sang tuần sau.${t2 < dau ? ` Tuần đầu tính từ ngày ${MM.ngayNgan(dau)}.` : ''}</p>`, 'tkTuan')}
+      ${the('Từng ngày', bangTien(['Ngày', 'Ngày thường', 'Chi khác', 'Thu'], x.ngay.map((n) => [`${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'][MM.thu(n.ngay) - 1]} ${MM.ngayNgan(n.ngay)}`, ...(n.ngay > MM.homNayISO() || n.ngay < dau ? [null, null, null] : [n.thuong, n.khac, n.thu])]), ['Cả tuần', x.chi - x.ngoai, x.ngoai, x.thu]), 'tkNgay')}
+      ${truoc.length ? the('Các tuần trước', truoc.map((y) => `<button type="button" class="hang" data-lam="chonTuan" data-t2="${y.t2}"><span>${tenTuan(y.t2)}<small>Chi ${MM.tien(y.daChi)}${y.muc ? ` / ${MM.tien(y.muc)}` : ''}</small></span><b class="tien ${y.con < 0 ? 'vuot' : 'thu'}">${y.muc ? ketQua(y) : ''}</b>${UI.bt('phai')}</button>`).join(''), 'tkTruoc') : ''}
+      <section class="the">${nutKhoang}</section>`;
+  }
+
   UI.man.baoCao = () => {
+    const dauBao = `${UI.tieuDe('Báo cáo')}${UI.haiCheDo('kieuBaoCao', [['tuan', 'Theo tuần'], ['thang', 'Theo tháng'], ['nam', 'Theo năm']], kieu)}`;
+    if (kieu === 'tuan') {
+      const t2 = kyTuan(), nayT2 = MM.dauTuan(MM.homNayISO());
+      return `${dauBao}${UI.chonKy(['Tuần trước', t2 <= MM.dauTuan(MM.D.thietLap.ngayBatDau)], `<b>${t2 === nayT2 ? 'Tuần này' : 'Tuần'}</b> ${tenTuan(t2)}`, ['Tuần sau', t2 >= nayT2], 'doiKyBaoCao')}${veTuan(t2)}`;
+    }
     const ky = UI.kyBaoCao(), laThang = kieu === 'thang', nay = MM.homNayISO(), dau = MM.D.thietLap.ngayBatDau;
     const cac = [];
     if (laThang) for (let t = nay.slice(0, 7); t >= dau.slice(0, 7); t = MM.congThang(t, -1)) cac.push([t, MM.thangHienThi(t)]);
     else NV.cacNam().reverse().forEach((n) => cac.push([n, `Năm ${n}`]));
     const donVi = laThang ? 'Tháng' : 'Năm';
-    return `${UI.tieuDe('Báo cáo')}${UI.haiCheDo('kieuBaoCao', [['thang', 'Theo tháng'], ['nam', 'Theo năm']], kieu)}
+    return `${dauBao}
       ${UI.chonKy([`${donVi} trước`, ky === cac[cac.length - 1][0]], `<select id="chonKyBaoCao" class="chon-gon" aria-label="Chọn ${donVi.toLowerCase()}">${cac.map(([v, t]) => `<option value="${v}"${v === ky ? ' selected' : ''}>${t}</option>`).join('')}</select>`, [`${donVi} sau`, ky === cac[0][0]], 'doiKyBaoCao')}
       ${laThang ? veThang(ky) : veNam(ky)}`;
   };
-  const dat = (ky) => { if (kieu === 'thang') chonThang = ky; else chonNam = ky; UI.ve(); };
+  const dat = (ky) => { if (kieu === 'tuan') chonTuan = ky; else if (kieu === 'thang') chonThang = ky; else chonNam = ky; UI.ve(); };
   UI.lam.kieuBaoCao = (nut) => { kieu = nut.dataset.v; UI.ve(); };
-  UI.lam.doiKyBaoCao = (nut) => dat(kieu === 'thang' ? MM.congThang(kyThang(), +nut.dataset.n) : String(+kyNam() + +nut.dataset.n));
+  UI.lam.chonTuan = (nut) => { dat(nut.dataset.t2); scrollTo(0, 0); };
+  UI.lam.moTongKetTuan = () => { kieu = 'tuan'; chonTuan = null; UI.hienTai = 'baoCao'; UI.ve(); scrollTo(0, 0); };
+  UI.lam.doiKyBaoCao = (nut) => dat(kieu === 'tuan' ? MM.congNgay(kyTuan(), 7 * nut.dataset.n) : kieu === 'thang' ? MM.congThang(kyThang(), +nut.dataset.n) : String(+kyNam() + +nut.dataset.n));
   document.addEventListener('change', (e) => { if (e.target.id === 'chonKyBaoCao') dat(e.target.value); });
 
   UI.lam.xemDanhMuc = (nut) => {

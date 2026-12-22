@@ -11,7 +11,7 @@
     const nay = MM.homNayISO();
     return MM.kho.datThietLap({ nganSach: [...cacMuc().filter((m) => m.tuNgay < nay), { tuNgay: nay, soTien, tinhXang }] });
   };
-  const thuocNganSach = (g) => g.loai === 'chi' && (g.danhMucId === 'caPhe' || g.danhMucId === 'anSang' || (g.danhMucId === 'xang' && NV.mucNganSach(g.ngay).tinhXang));
+  const thuocNganSach = NV.thuocNganSach = (g) => g.loai === 'chi' && (g.danhMucId === 'caPhe' || g.danhMucId === 'anSang' || (g.danhMucId === 'xang' && NV.mucNganSach(g.ngay).tinhXang));
 
   // Khoảng [tu, den]; các ngày trước ngày bắt đầu dùng app không được cộng ngân sách.
   NV.nganSach = (tu, den) => {
@@ -23,6 +23,14 @@
   };
   NV.nganSachThang = (thang) => NV.nganSach(`${thang}-01`, MM.congNgay(`${MM.congThang(thang, 1)}-01`, -1));
   NV.nganSachTuan = (ngay) => NV.nganSach(MM.dauTuan(ngay), MM.congNgay(MM.dauTuan(ngay), 6));
+
+  // Tổng kết một tuần, t2 là ngày thứ Hai. Chỉ để xem: dư hay vượt không cộng sang tuần sau.
+  NV.tongKetTuan = (t2) => {
+    const cn = MM.congNgay(t2, 6), ds = MM.D.giaoDich.filter((g) => g.ngay >= t2 && g.ngay <= cn), t = NV.tong(ds);
+    const ngay = Array.from({ length: 7 }, (_, i) => ({ ngay: MM.congNgay(t2, i), thuong: 0, khac: 0, thu: 0 }));
+    ds.forEach((g) => { ngay[MM.soNgay(t2, g.ngay)][g.loai === 'thu' ? 'thu' : thuocNganSach(g) ? 'thuong' : 'khac'] += g.soTien; });
+    return { t2, cn, ds, ngay, thu: t.thu, chi: t.chi, lech: t.thu - t.chi, ngoai: t.chi - ngay.reduce((n, x) => n + x.thuong, 0), ...NV.nganSach(t2, cn) };
+  };
 
   // Câu cảnh báo sau khi ghi một khoản, '' nếu chưa vượt hoặc khoản đó không thuộc ngân sách.
   NV.canhBaoNganSach = (g) => {
