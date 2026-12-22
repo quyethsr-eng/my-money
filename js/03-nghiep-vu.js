@@ -171,10 +171,20 @@
   NV.kiemNgayBatDau = (ngay) => {
     if (!MM.laNgay(ngay)) return 'Chưa chọn ngày bắt đầu.';
     if (ngay > MM.homNayISO()) return 'Ngày bắt đầu không được ở tương lai.';
+    if (ngay < '2020-01-01') return 'Ngày quá xa, chọn từ 01/01/2020 trở đi.';
     const cu = MM.D.giaoDich[MM.D.giaoDich.length - 1];
     const dc = NV.dieuChinh()[0];
     if (dc && dc.ngay < ngay) return `Đã điều chỉnh số dư ngày ${MM.ngayHienThi(dc.ngay)}, ngày bắt đầu không được sau ngày đó.`;
     return cu && cu.ngay < ngay ? `Đã có giao dịch ngày ${MM.ngayHienThi(cu.ngay)}, ngày bắt đầu không được sau ngày đó.` : '';
+  };
+
+  // Ghi cho ngày cũ: dời ngày bắt đầu về ngày đó. Giao dịch đã có giữ nguyên. Trả về hàm đưa ngày bắt đầu về như trước.
+  NV.truocBatDau = (ngay) => MM.laNgay(ngay) && ngay < MM.D.thietLap.ngayBatDau;
+  NV.luiNgayBatDau = async (ngay, soDuBanDau = MM.D.thietLap.soDuBanDau) => {
+    chan(NV.kiemNgayBatDau(ngay));
+    const cu = MM.D.thietLap.ngayBatDau;
+    await MM.kho.datThietLap({ soDuBanDau, ngayBatDau: ngay });
+    return async () => { if (!NV.kiemNgayBatDau(cu)) await MM.kho.datThietLap({ ngayBatDau: cu }); };
   };
 
   // Tạo dữ liệu nền cho lần dùng đầu tiên. Không tạo giao dịch nào.

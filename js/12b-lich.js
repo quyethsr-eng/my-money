@@ -24,9 +24,9 @@
     let o = '';
     for (let n = o1; n <= oCuoi; n = MM.congNgay(n, 1)) {
       const t = NV.tong(theoNgay.get(n) || []), thu = MM.thu(n);
-      const lop = ['o-ngay', n.slice(0, 7) !== thang && 'ngoai', n === nay && 'nay', thu === 6 && 't7', thu === 7 && 'cn'].filter(Boolean).join(' ');
+      const lop = ['o-ngay', n.slice(0, 7) !== thang && 'ngoai', n === nay && 'nay', n < batDau && 'truoc', thu === 6 && 't7', thu === 7 && 'cn'].filter(Boolean).join(' ');
       const doc = `${MM.TEN_THU[thu]} ${MM.ngayHienThi(n)}${t.thu ? `, thu ${MM.tien(t.thu)}` : ''}${t.chi ? `, chi ${MM.tien(t.chi)}` : ''}`;
-      o += `<button type="button" class="${lop}" data-lam="chonNgayLich" data-ngay="${n}" aria-label="${doc}" aria-pressed="${n === chon}"${n > nay || n < batDau ? ' disabled' : ''}><b>${+n.slice(8)}</b><span class="thu">${t.thu ? gon(t.thu) : ''}</span><span class="chi">${t.chi ? gon(t.chi) : ''}</span></button>`;
+      o += `<button type="button" class="${lop}" data-lam="chonNgayLich" data-ngay="${n}" aria-label="${doc}" aria-pressed="${n === chon}"${n > nay ? ' disabled' : ''}><b>${+n.slice(8)}</b><span class="thu">${t.thu ? gon(t.thu) : ''}</span><span class="chi">${t.chi ? gon(t.chi) : ''}</span></button>`;
     }
     const ngayCo = [...theoNgay.keys()].filter((n) => (chon ? n === chon : n.slice(0, 7) === thang)).sort().reverse();
     const t = NV.tong(ngayCo.flatMap((n) => theoNgay.get(n)));
@@ -50,6 +50,7 @@
   // Bấm lại ngày đang chọn thì trở về xem cả tháng. Bấm ngày của tháng liền kề thì chuyển sang tháng đó.
   UI.lam.chonNgayLich = (nut) => {
     const n = nut.dataset.ngay, nay = MM.homNayISO().slice(0, 7);
+    if (NV.truocBatDau(n)) { UI.moGhiLui(n); return; }
     UI.ngayLich = UI.ngayLich === n ? null : n;
     if (n.slice(0, 7) <= nay) UI.thangLichSu = n.slice(0, 7) === nay ? null : n.slice(0, 7);
     UI.ve();

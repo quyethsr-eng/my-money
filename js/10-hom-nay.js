@@ -63,7 +63,8 @@
     const xong = NV.xongNgay(ngay), dau = MM.dauTuan(ngay);
     const ten = ngay === nay ? 'Hôm nay' : ngay === MM.congNgay(nay, -1) ? 'Hôm qua' : MM.TEN_THU[MM.thu(ngay)];
     return `${UI.tieuDe('Ghi thu chi')}${UI.dongNhac()}
-      ${UI.chonKy(['Ngày trước', ngay <= MM.D.thietLap.ngayBatDau], `<b>${ten}</b>, ${MM.ngayHienThi(ngay)}`, ['Ngày sau', ngay >= nay], 'doiNgay')}
+      ${UI.chonKy(['Ngày trước', false], `<b>${ten}</b>, ${MM.ngayHienThi(ngay)}`, ['Ngày sau', ngay >= nay], 'doiNgay')}
+      <button type="button" class="nut rong" id="nutChonNgay" data-lam="chonNgay">${UI.bt('but')} Ghi hoặc sửa ngày khác</button>
       <section class="bieu-ngu"><div><h2>${ngay === nay ? 'Hôm nay' : `Ngày ${MM.ngayNgan(ngay)}`} bạn đã chi những khoản nào?</h2>
         <p>${xong ? '<b id="xongNgay">✓ Đã ghi xong ngày này.</b>' : 'Xác nhận từng khoản bên dưới.'}<br>Tổng chi trong ngày: <b class="tien" id="chiNgay">${MM.tien(NV.tong(trongNgay).chi)}</b></p></div>${UI.hinhBang}</section>
       ${theThu(ngay)}
@@ -77,9 +78,48 @@
 
   UI.lam.doiNgay = (nut) => {
     const moi = MM.congNgay(ngayXem(), +nut.dataset.n), nay = MM.homNayISO();
-    if (moi > nay || moi < MM.D.thietLap.ngayBatDau) return;
+    if (moi > nay) return;
+    if (NV.truocBatDau(moi)) { UI.moGhiLui(moi); return; }
     UI.ngayXem = moi === nay ? null : moi;
     UI.ve();
+  };
+
+  // ----- Mở một ngày bất kỳ để ghi thêm hoặc sửa -----
+  const tenNgay = (n) => `${MM.TEN_THU[MM.thu(n)]}, ${MM.ngayHienThi(n)}`;
+  UI.lam.chonNgay = () => {
+    const nay = MM.homNayISO();
+    const hang = Array.from({ length: 7 }, (_, i) => MM.congNgay(nay, -i)).map((n) => {
+      const t = NV.tong(MM.D.giaoDich.filter((g) => g.ngay === n));
+      const chu = NV.truocBatDau(n) ? 'Trước ngày bắt đầu, vẫn ghi được' : NV.xongNgay(n) ? 'Đã ghi xong' : 'Chưa trả lời hết';
+      return `<button type="button" class="hang" data-lam="xemNgay" data-ngay="${n}"><span>${n === nay ? 'Hôm nay' : tenNgay(n)}<small>${chu}</small></span><span class="hai-so">${t.thu ? `<b class="tien thu">+${MM.tien(t.thu)}</b>` : ''}${t.chi ? `<b class="tien chi">−${MM.tien(t.chi)}</b>` : ''}</span>${UI.bt('phai')}</button>`;
+    }).join('');
+    UI.moTo(`<form data-gui="chonNgay"><h2 id="toTen">Ghi hoặc sửa ngày nào?</h2><p class="phu">Mở ngày đó, rồi ghi thêm hoặc bấm vào khoản đã ghi để sửa, xóa.</p>${hang}
+      <label>Ngày khác<input type="date" name="ngay" value="${ngayXem()}" max="${nay}"></label>${UI.nutLuu('Mở ngày này')}</form>`);
+  };
+  function moNgay(ngay) {
+    if (NV.truocBatDau(ngay)) { UI.moGhiLui(ngay); return; }
+    const loi = NV.kiemNgay(ngay);
+    if (loi) throw Object.assign(new Error(loi), { choNguoiDung: true });
+    UI.ngayXem = ngay === MM.homNayISO() ? null : ngay;
+    UI.hienTai = 'homNay';
+    UI.dongTo(); UI.ve(); scrollTo(0, 0);
+  }
+  UI.lam.xemNgay = (nut) => moNgay(nut.dataset.ngay);
+  UI.gui.chonNgay = (d) => moNgay(d.ngay);
+
+  // Ngày trước ngày bắt đầu: phải hỏi, vì số dư được tính từ ngày bắt đầu.
+  UI.moGhiLui = (ngay) => {
+    const t = MM.D.thietLap;
+    UI.moTo(`<form data-gui="ghiLui" data-ngay="${ngay}"><h2 id="toTen">Ghi từ ${tenNgay(ngay)}?</h2>
+      <p>App đang tính từ ngày ${MM.ngayHienThi(t.ngayBatDau)}. Bấm đồng ý để tính từ ${MM.ngayHienThi(ngay)}. Giao dịch đã ghi giữ nguyên.</p>
+      ${UI.oTien('soDu', `Số tiền bạn có vào đầu ngày ${MM.ngayNgan(ngay)}`, t.soDuBanDau)}
+      <p class="phu">Các khoản ghi thêm sẽ làm số dư thay đổi. Số tiền này sửa lại được trong Cài đặt, mục Số dư ban đầu.</p>${UI.nutLuu('Đồng ý')}</form>`);
+  };
+  UI.gui.ghiLui = async (d, f) => {
+    const { ngay } = f.dataset;
+    await NV.luiNgayBatDau(ngay, MM.docTien(d.soDu) || 0);
+    moNgay(ngay);
+    UI.tin(`Đã tính từ ngày ${MM.ngayHienThi(ngay)}.`);
   };
   const hoanTacGhi = (id) => () => NV.xoaGiaoDich(id);
   UI.lam.ghiNhanh = async (nut) => {
@@ -120,14 +160,15 @@
   function moGhiKhoan(k, ky, soTien) {
     UI.moTo(`<form data-gui="ghiKhoan" data-id="${MM.thoat(k.id)}" data-ky="${ky}"><h2 id="toTen">${MM.thoat(k.ten)}</h2>
       ${UI.oTien('soTien', k.loai === 'thu' ? 'Số tiền thực nhận' : 'Số tiền thực chi', soTien)}
-      <label>Ngày ${k.loai} thực tế <span class="phu">(tính cho ${k.chuKy === 'thang' ? MM.thangHienThi(ky.slice(0, 7)).toLowerCase() : `tuần ${MM.ngayNgan(ky)} – ${MM.ngayNgan(MM.congNgay(ky, 6))}`})</span><input type="date" name="ngay" value="${ngayXem()}" min="${MM.D.thietLap.ngayBatDau}" max="${MM.homNayISO()}"></label>
+      <label>Ngày ${k.loai} thực tế <span class="phu">(tính cho ${k.chuKy === 'thang' ? MM.thangHienThi(ky.slice(0, 7)).toLowerCase() : `tuần ${MM.ngayNgan(ky)} – ${MM.ngayNgan(MM.congNgay(ky, 6))}`})</span><input type="date" name="ngay" value="${ngayXem()}" max="${MM.homNayISO()}"></label>${UI.oNgayCu}
       <label>Ghi chú <input name="ghiChu" maxlength="200" autocomplete="off"></label>${UI.nutLuu('Ghi nhận')}</form>`);
     const o = UI.$('#to .o-tien'); o.focus(); o.select();
   }
   UI.gui.ghiKhoan = async (d, f) => {
     const k = MM.D.khoan.find((x) => x.id === f.dataset.id), soTien = MM.docTien(d.soTien), ky = f.dataset.ky;
+    const traLai = await UI.luiKhiLuu(d.ngay, soTien);
     const id = await NV.ghiKhoan(k, ky, { soTien, ngay: d.ngay, ghiChu: d.ghiChu.trim() });
     UI.dongTo(); UI.ve();
-    UI.tin(`${k.ten}: đã ghi ${MM.tien(soTien)}.${NV.canhBaoNganSach(NV.giaoDich(id))}`, { hoanTac: hoanTacGhi(id) });
+    UI.tin(`${k.ten}: đã ghi ${MM.tien(soTien)}.${NV.canhBaoNganSach(NV.giaoDich(id))}`, { hoanTac: async () => { await NV.xoaGiaoDich(id); await traLai(); } });
   };
 })();

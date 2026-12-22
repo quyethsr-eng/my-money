@@ -14,6 +14,21 @@
     .sort((a, b) => coDinh(a) - coDinh(b) || a.thuTu - b.thuTu)
     .map((d) => `<option value="${MM.thoat(d.id)}"${d.id === chon ? ' selected' : ''}>${MM.thoat(d.ten)}</option>`).join('');
 
+  // Chọn ngày trước ngày bắt đầu: báo ngay dưới ô ngày, bấm Lưu mới dời ngày bắt đầu.
+  UI.oNgayCu = '<p class="phu" id="ngayCu" role="status" hidden></p>';
+  document.addEventListener('change', (e) => {
+    const o = UI.$('#ngayCu');
+    if (!o || e.target.name !== 'ngay') return;
+    o.hidden = !NV.truocBatDau(e.target.value);
+    o.textContent = o.hidden ? '' : `Ngày này trước ngày bắt đầu ${MM.ngayHienThi(MM.D.thietLap.ngayBatDau)}. Khi lưu, app sẽ tính từ ${MM.ngayHienThi(e.target.value)} và số dư đổi theo khoản này.`;
+  });
+  UI.luiKhiLuu = async (ngay, soTien) => {
+    if (!NV.truocBatDau(ngay)) return async () => {};
+    const loi = NV.kiemTien(soTien);
+    if (loi) throw Object.assign(new Error(loi), { choNguoiDung: true });
+    return NV.luiNgayBatDau(ngay);
+  };
+
   const tenGhi = (loai) => (loai === 'thu' ? 'Ghi khoản thu' : 'Ghi khoản chi');
   function bieuMau(g, moi) {
     const kh = g.khoanId && MM.D.khoan.find((k) => k.id === g.khoanId);
@@ -22,7 +37,7 @@
       ${kh ? '' : `<fieldset class="loai" aria-label="Loại">${['chi', 'thu'].map((l) => `<label><input type="radio" name="loai" value="${l}"${g.loai === l ? ' checked' : ''}><span>${l === 'chi' ? 'Chi' : 'Thu'}</span></label>`).join('')}</fieldset>`}
       ${UI.oTien('soTien', 'Số tiền', g.soTien)}
       ${kh ? '' : `<label>Danh mục<select name="danhMucId">${luaChon(g.loai, g.danhMucId)}</select></label>`}
-      <label>Ngày ${khoaNgay ? '<span class="phu">(khoản theo ngày, không đổi ngày)</span>' : ''}<input type="date" name="ngay" value="${g.ngay}" min="${MM.D.thietLap.ngayBatDau}" max="${MM.homNayISO()}"${khoaNgay ? ' disabled' : ''}></label>
+      <label>Ngày ${khoaNgay ? '<span class="phu">(khoản theo ngày, không đổi ngày)</span>' : ''}<input type="date" name="ngay" value="${g.ngay}" max="${MM.homNayISO()}"${khoaNgay ? ' disabled' : ''}></label>${UI.oNgayCu}
       ${kh ? '' : `<label>Nội dung <input name="noiDung" maxlength="100" autocomplete="off" value="${MM.thoat(g.noiDung)}"></label>`}
       <label>Ghi chú <input name="ghiChu" maxlength="200" autocomplete="off" value="${MM.thoat(g.ghiChu)}"></label>
       ${UI.nutLuu()}${moi ? '' : `<p></p><button type="button" class="nut xoa rong" data-lam="hoiXoaGiaoDich" data-id="${MM.thoat(g.id)}">Xóa giao dịch</button>`}</form>`);
@@ -45,13 +60,15 @@
   const doc = (d) => ({ loai: d.loai, soTien: MM.docTien(d.soTien), ngay: d.ngay, danhMucId: d.danhMucId, noiDung: d.noiDung?.trim(), ghiChu: d.ghiChu.trim() });
   UI.gui.themGiaoDich = async (d, f) => {
     const g = doc(d), id = f.dataset.id;
+    const traLai = await UI.luiKhiLuu(g.ngay, g.soTien);
     await NV.themGiaoDich(id, g);
     UI.dongTo(); UI.ve();
-    UI.tin(`${NV.danhMuc(g.danhMucId).ten}: đã ghi ${MM.tien(g.soTien)}.${NV.canhBaoNganSach(NV.giaoDich(id))}`, { hoanTac: () => NV.xoaGiaoDich(id) });
+    UI.tin(`${NV.danhMuc(g.danhMucId).ten}: đã ghi ${MM.tien(g.soTien)}.${NV.canhBaoNganSach(NV.giaoDich(id))}`, { hoanTac: async () => { await NV.xoaGiaoDich(id); await traLai(); } });
   };
   UI.gui.suaGiaoDich = async (d, f) => {
     const cu = NV.giaoDich(f.dataset.id);
     const g = doc(d);
+    await UI.luiKhiLuu(g.ngay, g.soTien);
     await NV.suaGiaoDich(f.dataset.id, { ...g, ngay: g.ngay || (cu && f.elements.ngay.disabled ? cu.ngay : '') });
     UI.dongTo(); UI.ve(); UI.tin(`Đã lưu thay đổi.${NV.canhBaoNganSach(NV.giaoDich(f.dataset.id))}`);
   };

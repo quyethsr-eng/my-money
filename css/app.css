@@ -89,6 +89,7 @@ h2 .bt { color: var(--mau-chinh); margin-right: 4px; }
 .chon-ngay { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin-bottom: 12px; text-align: center; }
 .chon-ngay button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--mau-vien); border-radius: 50%; background: var(--mau-the); }
 .chon-ngay button:disabled { opacity: .35; }
+#nutChonNgay { margin-bottom: 12px; }
 
 /* Nhắc việc */
 .tieu-de { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin-bottom: 8px; }
@@ -119,6 +120,7 @@ label.tich { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .o-ngay b { justify-self: start; min-width: 22px; height: 22px; padding: 0 3px; font-size: 14px; line-height: 22px; font-weight: 500; text-align: center; letter-spacing: 0; border-radius: 11px; }
 .o-ngay span { font-weight: 600; }
 .o-ngay:disabled { cursor: default; } .o-ngay:disabled b { opacity: .5; }
+.o-ngay.truoc b { font-weight: 400; color: var(--mau-chu-phu); }
 .o-ngay.ngoai { background: var(--mau-nen); } .o-ngay.ngoai span { opacity: .75; }
 .t7 b, i.t7 { color: var(--mau-chinh); } .cn b, i.cn { color: var(--mau-loi); }
 .o-ngay.nay b { background: var(--nen-chinh); color: #fff; font-weight: 700; opacity: 1; }
@@ -270,3 +272,4 @@ summary { min-height: 44px; padding: 10px 0; color: var(--mau-chinh); font-weigh
   #banIn .in-hai { break-inside: avoid; display: flex; gap: 16px; align-items: center; }
   #day, #tin { display: none !important; }
 }
+.hai-so { display: grid; justify-items: end; text-align: right; font-size: 15px; } .hai-so .tien { white-space: nowrap; }
