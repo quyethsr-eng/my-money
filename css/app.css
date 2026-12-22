@@ -273,3 +273,11 @@ summary { min-height: 44px; padding: 10px 0; color: var(--mau-chinh); font-weigh
   #day, #tin { display: none !important; }
 }
 .hai-so { display: grid; justify-items: end; text-align: right; font-size: 15px; } .hai-so .tien { white-space: nowrap; }
+.hoi-ps { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; }
+.hoi-ps small { display: block; color: var(--mau-chu-phu); font-size: 14px; }
+.hoi-ps > .hai-nut { grid-column: 1 / -1; display: flex; gap: 10px; }
+.hoi-ps > .hai-nut .nut { flex: 1; }
+.goi-y { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.tong-muc p { margin: 4px 0 0; }
+.hai-che-do { scroll-margin-top: 10px; }
+#bcDanhMuc h3 { margin: 14px 0 4px; font-size: 15px; }

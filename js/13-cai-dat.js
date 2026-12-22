@@ -80,7 +80,7 @@
     UI.dongTo(); UI.ve(); UI.tin('Đã thêm khoản thu cố định.');
   };
 
-  UI.lam.themKhoanThang = () => UI.moTo(`<form data-gui="themKhoanThang"><h2 id="toTen">Thêm khoản chi hằng tháng</h2><label>Tên khoản chi<input name="ten" maxlength="40" autocomplete="off" placeholder="Internet"></label>
+  UI.lam.themKhoanThang = (nut) => UI.moTo(`<form data-gui="themKhoanThang"><h2 id="toTen">Thêm khoản chi hằng tháng</h2><label>Tên khoản chi<input name="ten" maxlength="40" autocomplete="off" placeholder="Internet" value="${MM.thoat(nut.dataset.ten || '')}"></label>
     ${UI.oTien('soTien', 'Số tiền', 0, 'bỏ trống nếu mỗi tháng một khác')}<label>Ngày nhắc trong tháng${chonNgay(1)}</label>
     <label>Danh mục<select name="danhMucId"><option value="">Tạo danh mục theo tên khoản</option>${UI.luaChonDanhMuc('chi', '')}</select></label><label>Ghi chú<input name="ghiChu" maxlength="200" autocomplete="off"></label>
     <p class="phu">Đến ngày, app hỏi bạn đã trả chưa. Chỉ khi bạn xác nhận mới ghi. Tháng thiếu ngày thì nhắc vào ngày cuối tháng.</p>${UI.nutLuu()}</form>`);

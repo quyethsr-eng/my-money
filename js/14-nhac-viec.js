@@ -17,14 +17,14 @@
 
   const nutHoan = (v) => (v.hoanDen ? `<p class="phu">Đã hoãn đến ${MM.gioHienThi(v.hoanDen)}.</p>`
     : `<button type="button" class="nut rong" data-lam="hoanNhac" data-id="${MM.thoat(v.id)}">Nhắc sau 1 giờ</button>`);
-  const dongMo = (ngay, ten, phu) => `<button type="button" class="hang" data-lam="moNgay" data-ngay="${ngay}"><span>${ten}<small>${phu}</small></span>${UI.bt('phai')}</button>`;
+  const dongMo = (ngay, ten, phu, muc = 'hangTuan') => `<button type="button" class="hang" data-lam="moNgay" data-muc="${muc}" data-ngay="${ngay}"><span>${ten}<small>${phu}</small></span>${UI.bt('phai')}</button>`;
   const cuoiKy = (k, ky) => { const c = NV.cuoiKy(k, ky), nay = MM.homNayISO(); return c > nay ? nay : c; };
   const nhomNo = (ten, ds, ve) => (ds.length ? `<h3>${ten} (${ds.length})</h3>${(xemHet ? ds : ds.slice(0, TOI_DA)).map(ve).join('')}${ds.length > TOI_DA && !xemHet ? `<button type="button" class="hang lien-ket" data-lam="xemHetNo">Xem thêm ${ds.length - TOI_DA} mục cũ hơn</button>` : ''}` : '');
 
   function danhSachNo() {
     const no = NV.conNo();
     const dongNgay = (x) => dongMo(x.ngay, `${MM.TEN_THU[MM.thu(x.ngay)]}, ${MM.ngayHienThi(x.ngay)}`, x.trong ? 'Chưa ghi gì' : `Thiếu: ${x.thieu.map(MM.thoat).join(', ')}`);
-    const dongKy = (x) => dongMo(cuoiKy(x.khoan, x.ky), MM.thoat(x.khoan.ten), `${x.khoan.chuKy === 'thang' ? MM.thangHienThi(x.ky.slice(0, 7)) : `Tuần ${MM.ngayNgan(x.ky)} – ${MM.ngayNgan(MM.congNgay(x.ky, 6))}`}${x.lyDo ? `. ${MM.thoat(x.lyDo)}` : ''}`);
+    const dongKy = (x) => dongMo(cuoiKy(x.khoan, x.ky), MM.thoat(x.khoan.ten), `${x.khoan.chuKy === 'thang' ? MM.thangHienThi(x.ky.slice(0, 7)) : `Tuần ${MM.ngayNgan(x.ky)} – ${MM.ngayNgan(MM.congNgay(x.ky, 6))}`}${x.lyDo ? `. ${MM.thoat(x.lyDo)}` : ''}`, x.khoan.chuKy === 'thang' ? 'phatSinh' : 'hangTuan');
     return (nhomNo('Ngày chưa có dữ liệu', no.ngay.filter((x) => x.trong), dongNgay)
       + nhomNo('Ngày còn thiếu khoản', no.ngay.filter((x) => !x.trong), dongNgay)
       + nhomNo('Khoản chi chưa xác nhận', no.chi, dongKy)
@@ -58,7 +58,7 @@
 
   UI.lam.moNhacViec = () => { if (UI.hienTai !== 'nhacViec') tuMan = UI.hienTai; UI.lam.dongTin(); xemHet = false; UI.ngayXem = null; UI.hienTai = 'nhacViec'; UI.ve(); scrollTo(0, 0); };
   UI.lam.dongNhacViec = () => { UI.hienTai = tuMan; UI.ve(); scrollTo(0, 0); };
-  UI.lam.moNgay = (nut) => { const n = nut.dataset.ngay; UI.ngayXem = n === MM.homNayISO() ? null : n; UI.hienTai = 'homNay'; UI.ve(); scrollTo(0, 0); };
+  UI.lam.moNgay = (nut) => { UI.mucGhi = nut.dataset.muc || 'hangTuan'; const n = nut.dataset.ngay; UI.ngayXem = n === MM.homNayISO() ? null : n; UI.hienTai = 'homNay'; UI.ve(); scrollTo(0, 0); };
   UI.lam.xemHetNo = () => { xemHet = true; UI.ve(); };
   UI.lam.hoanNhac = async (nut) => { await NV.hoanNhac(nut.dataset.id); UI.ve(); UI.tin('Sẽ nhắc lại sau 1 giờ nếu app đang mở.'); };
   UI.lam.xongRaSoat = async (nut) => { await NV.xongRaSoat(nut.dataset.moc); UI.ve(); UI.tin(`Đã rà soát xong. Lần sau: ${MM.ngayHienThi(NV.mocRaSoat().sau)}.`); };

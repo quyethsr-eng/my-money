@@ -4,6 +4,10 @@
   const MM = window.MM, { NV } = MM;
   NV.DM_GOC = ['caPhe', 'anSang', 'xang', 'anSangCon', 'doChoiCon', 'sucKhoe', 'hieuHi', 'muaSam'];
 
+  // Chi phát sinh: mọi khoản chi ngoài cà phê, ăn sáng, xăng (hiếu hỉ, điện, nước, internet, mua sắm...).
+  NV.laPhatSinh = (g) => g.loai === 'chi' && NV.danhMuc(g.danhMucId).nhom !== 'coDinh';
+  NV.phatSinhTheoDm = (ds) => tinh(ds.filter(NV.laPhatSinh)).chiDm.filter((d) => d.so).sort((x, y) => y.tong - x.tong);
+
   // ky là "2026-12" (tháng) hoặc "2026" (năm).
   NV.baoCao = (ky) => ({ ky, ...tinh(MM.D.giaoDich.filter((g) => g.ngay.startsWith(`${ky}-`))), dieuChinh: NV.dieuChinhKy(ky) });
   NV.baoCaoKhoang = (tu, den) => {

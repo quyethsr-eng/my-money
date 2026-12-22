@@ -23,8 +23,9 @@
   const theNhomChi = (b) => the('Các nhóm chi', dong('Chi cố định (cà phê, ăn sáng, xăng)', MM.tien(b.coDinh)) + dong('Chi phát sinh', MM.tien(b.phatSinh)) + dong('Trong đó chi cho con', MM.tien(b.choCon)), 'bcNhom');
   function theCoCau(b) {
     const hang = (d, tong, loai) => `<button type="button" class="hang" data-lam="xemDanhMuc" data-id="${MM.thoat(d.id)}"${d.so ? '' : ' disabled'}>${loai === 'chi' ? `<i class="cham" style="background:var(${BD.mauDm(d.id)})"></i>` : ''}<span>${MM.thoat(d.ten)}<small>${d.so} giao dịch${loai === 'chi' ? `, ${UI.phanTram(d.tong, tong)}` : ''}</small></span><span class="tien">${MM.tien(d.tong)}</span>${UI.bt('phai')}</button>`;
+    const nhom = (ten, tong, ds) => `<h3 class="dong"><span>${ten}</span><b class="tien chi">${MM.tien(tong)}</b></h3>${ds.map((d) => hang(d, b.chi, 'chi')).join('')}`;
     const xep = (ds) => [...ds].sort((x, y) => y.tong - x.tong);
-    return the('Chi theo danh mục', (b.chi ? UI.oBieuDo('Tỷ lệ chi theo danh mục, số liệu ở danh sách bên dưới', 210, BD.vanh(b.chiDm, b.chi)) : '') + xep(b.chiDm).map((d) => hang(d, b.chi, 'chi')).join(''), 'bcDanhMuc')
+    return the('Chi theo danh mục', (b.chi ? UI.oBieuDo('Tỷ lệ chi theo danh mục, số liệu ở danh sách bên dưới', 210, BD.vanh(b.chiDm, b.chi)) : '') + nhom('Chi cố định', b.coDinh, xep(b.chiDm).filter((d) => d.nhom === 'coDinh')) + nhom('Chi phát sinh', b.phatSinh, xep(b.chiDm).filter((d) => d.nhom !== 'coDinh')), 'bcDanhMuc')
       + (b.thuDm.length ? the('Thu theo danh mục', xep(b.thuDm).map((d) => hang(d, b.thu, 'thu')).join('')) : '');
   }
   const nutKhoang = '<p></p><button type="button" class="nut rong" data-lam="moXuatKhoang">Xuất Excel theo khoảng ngày</button>';
@@ -85,8 +86,10 @@
       : '<p class="phu">Chưa đặt mức chi. Đặt trong Cài đặt, mục Ngân sách chi ngày thường.</p>';
     const truoc = [];
     for (let i = 1, t = MM.congNgay(t2, -7); i <= 6 && t >= MM.dauTuan(dau); i++, t = MM.congNgay(t, -7)) truoc.push(NV.tongKetTuan(t));
+    const ps = NV.phatSinhTheoDm(x.ds), tongPs = ps.reduce((n, d) => n + d.tong, 0), xangNgoai = x.ngoai - tongPs;
     return `${baO(x)}
-      ${the('So với mức chi tối đa', `${nganSach}${dong('Khoản khác, không tính vào mức', MM.tien(x.ngoai))}<p class="phu" style="margin:6px 0 0">Mức chi chỉ tính ${NV.mucNganSach(x.cn).tinhXang ? 'cà phê, ăn sáng và xăng' : 'cà phê và ăn sáng'}. Dư hay vượt không cộng sang tuần sau.${t2 < dau ? ` Tuần đầu tính từ ngày ${MM.ngayNgan(dau)}.` : ''}</p>`, 'tkTuan')}
+      ${the('So với mức chi tối đa', `${nganSach}${xangNgoai ? dong('Xăng, không tính vào mức', MM.tien(xangNgoai)) : ''}<p class="phu" style="margin:6px 0 0">Mức chi chỉ tính ${NV.mucNganSach(x.cn).tinhXang ? 'cà phê, ăn sáng và xăng' : 'cà phê và ăn sáng'}. Dư hay vượt không cộng sang tuần sau.${t2 < dau ? ` Tuần đầu tính từ ngày ${MM.ngayNgan(dau)}.` : ''}</p>`, 'tkTuan')}
+      ${the('Chi phát sinh trong tuần', ps.map((d) => dong(MM.thoat(d.ten), MM.tien(d.tong))).join('') + dong('Tổng phát sinh', MM.tien(tongPs)), 'tkPhatSinh')}
       ${the('Từng ngày', bangTien(['Ngày', 'Ngày thường', 'Chi khác', 'Thu'], x.ngay.map((n) => [`${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'][MM.thu(n.ngay) - 1]} ${MM.ngayNgan(n.ngay)}`, ...(n.ngay > MM.homNayISO() || n.ngay < dau ? [null, null, null] : [n.thuong, n.khac, n.thu])]), ['Cả tuần', x.chi - x.ngoai, x.ngoai, x.thu]), 'tkNgay')}
       ${truoc.length ? the('Các tuần trước', truoc.map((y) => `<button type="button" class="hang" data-lam="chonTuan" data-t2="${y.t2}"><span>${tenTuan(y.t2)}<small>Chi ${MM.tien(y.daChi)}${y.muc ? ` / ${MM.tien(y.muc)}` : ''}</small></span><b class="tien ${y.con < 0 ? 'vuot' : 'thu'}">${y.muc ? ketQua(y) : ''}</b>${UI.bt('phai')}</button>`).join(''), 'tkTruoc') : ''}
       <section class="the">${nutKhoang}</section>`;

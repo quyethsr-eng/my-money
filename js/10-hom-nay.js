@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const MM = window.MM, { UI, NV } = MM;
+  UI.mucGhi = 'hangTuan'; // mục chi đang mở: 'hangTuan' hoặc 'phatSinh'
   UI.ngayXem = null; // null = hôm nay, để qua nửa đêm app tự sang ngày mới
   const ngayXem = () => UI.ngayXem || MM.homNayISO();
   const khoanTu = (nut) => MM.D.khoan.find((k) => k.id === nut.dataset.id);
@@ -40,11 +41,36 @@
     const nut = ds.length ? `<span class="tien chi">${MM.tien(NV.tong(ds).chi)}</span>`
       : khong ? `<button type="button" class="lien-ket" data-lam="traLoiLai" ${dl} aria-label="Trả lời lại Chi khác">Trả lời lại</button>`
         : `<button type="button" class="nut" data-lam="khongPhatSinh" ${dl}>${UI.bt('x')} Không có</button>`;
-    const dm = MM.D.danhMuc.filter((d) => d.loai === 'chi' && d.nhom !== 'coDinh' && !d.an);
+    const dm = MM.D.danhMuc.filter((d) => d.loai === 'chi' && d.nhom !== 'coDinh' && !d.an
+      && !NV.khoanTrongNgay(ngay).some((x) => x.chuKy === 'thang' && x.danhMucId === d.id && x.ten === d.ten)); // đã có hàng hỏi hằng tháng ở trên, tránh ghi hai lần
     const hang = (d, loai) => `<button type="button" class="hang the" data-lam="themPhatSinh" data-loai="${loai}" data-dm="${MM.thoat(d.id)}">${UI.hinh(d.id, loai)}<span>${MM.thoat(d.ten)}</span>${UI.bt('phai')}</button>`;
     return `<section data-khoan="${k.id}" data-tt="${ds.length ? 'da_ghi' : khong ? 'khong' : 'chua'}"><div class="dau-the"><h2>${ds.length ? `Đã ghi ${ds.length} khoản khác` : khong ? '✓ Không có khoản khác' : 'Ghi thêm các khoản khác'}</h2>${nut}</div>
       ${ds.length ? `<div class="the">${ds.map((g) => UI.hangGiaoDich(g)).join('')}</div>` : ''}
       <div class="ds-dm">${dm.map((d) => hang(d, 'chi')).join('')}${hang({ id: 'thuPhatSinh', ten: 'Thu phát sinh' }, 'thu')}</div></section>`;
+  }
+
+  // Ở mục Chi hằng tuần chỉ còn một hàng hỏi phát sinh, để ghi xong một ngày thường không phải chuyển mục.
+  function hoiPhatSinh(ngay) {
+    const ds = NV.chiKhac(ngay), k = NV.CHI_KHAC, dl = `data-id="${k.id}" data-ky="${ngay}"`, khong = !ds.length && NV.traLoi(k.id, ngay);
+    const phu = ds.length ? `Đã ghi ${ds.length} khoản, <span class="tien chi">${MM.tien(NV.tong(ds).chi)}</span>` : khong ? '✓ Không có' : 'Hiếu hỉ, mua sắm, điện, nước...';
+    const nut = khong ? `<button type="button" class="nut" data-lam="traLoiLai" ${dl} aria-label="Trả lời lại Chi khác">Trả lời lại</button>`
+      : ds.length ? '' : `<button type="button" class="nut" data-lam="khongPhatSinh" ${dl}>${UI.bt('x')} Không có</button>`;
+    return `<section class="the hoi-ps" data-khoan="${k.id}" data-tt="${ds.length ? 'da_ghi' : khong ? 'khong' : 'chua'}">${UI.hinh('', 'chi')}<span><b>Khoản phát sinh</b><small>${phu}</small></span>
+      <div class="hai-nut">${nut}<button type="button" class="nut" data-lam="mucGhi" data-v="phatSinh">${ds.length ? 'Xem' : `${UI.bt('them')} Ghi`}</button></div></section>`;
+  }
+  // Tiền điện, nước, internet: gợi ý tạo khoản hỏi hằng tháng, tự ẩn khi đã có khoản cùng tên.
+  function goiYThang() {
+    const co = new Set(MM.D.khoan.map((k) => k.ten.toLowerCase()));
+    const ds = ['Tiền điện', 'Tiền nước', 'Internet'].filter((t) => !co.has(t.toLowerCase()));
+    return `<div class="goi-y">${ds.map((t) => `<button type="button" class="nut" data-lam="themKhoanThang" data-ten="${t}">${UI.bt('them')} ${t}</button>`).join('')}<button type="button" class="nut" data-lam="themKhoanThang">${UI.bt('them')} Khoản khác</button></div>`;
+  }
+  function tongMuc(ngay) {
+    if (UI.mucGhi === 'phatSinh') {
+      const thang = ngay.slice(0, 7), n = NV.tong(NV.trongThang(thang).filter(NV.laPhatSinh)).chi;
+      return `<section class="the tong-muc" id="tongPhatSinh"><div class="dong lon"><span>Phát sinh ${MM.thangHienThi(thang).toLowerCase()}</span><b class="tien chi">${MM.tien(n)}</b></div><p class="phu">Không tính vào mức chi hằng tuần.</p></section>`;
+    }
+    const x = NV.nganSachTuan(ngay);
+    return x.muc ? `<section class="the tong-muc" id="tongHangTuan">${UI.thanhMuc(`Tuần ${MM.ngayNgan(MM.dauTuan(ngay))} – ${MM.ngayNgan(MM.congNgay(MM.dauTuan(ngay), 6))}`, x)}</section>` : '';
   }
 
   // Khoản thu ghi được bất cứ ngày nào, nhiều lần trong tuần. Tổng của tuần gồm cả thu cố định đã xác nhận.
@@ -58,24 +84,29 @@
 
   UI.man.homNay = () => {
     const nay = MM.homNayISO(), ngay = ngayXem(), ds = NV.khoanTrongNgay(ngay);
-    const theoNgay = ds.filter((k) => k.chuKy === 'ngay'), theoTuan = ds.filter((k) => k.chuKy === 'tuan'), theoThang = ds.filter((k) => k.chuKy === 'thang');
+    const theoNgay = ds.filter((k) => k.chuKy === 'ngay'), theoTuan = ds.filter((k) => k.chuKy === 'tuan' && k.loai === 'chi'), thuTuan = ds.filter((k) => k.chuKy === 'tuan' && k.loai === 'thu'), theoThang = ds.filter((k) => k.chuKy === 'thang');
     const trongNgay = MM.D.giaoDich.filter((g) => g.ngay === ngay);
     const xong = NV.xongNgay(ngay), dau = MM.dauTuan(ngay);
     const ten = ngay === nay ? 'Hôm nay' : ngay === MM.congNgay(nay, -1) ? 'Hôm qua' : MM.TEN_THU[MM.thu(ngay)];
+    const nhom = (id, ten, cac) => (cac.length ? `<div class="dau-the"><h2>${ten}</h2></div><div id="${id}">${cac.map((k) => hangKhoan(k, ngay)).join('')}</div>` : '');
+    const tenTuan = `${MM.ngayNgan(dau)} – ${MM.ngayNgan(MM.congNgay(dau, 6))}`, ngoaiMuc = NV.mucNganSach(ngay).soTien && !NV.mucNganSach(ngay).tinhXang;
+    const phatSinh = NV.tong(trongNgay.filter(NV.laPhatSinh)).chi;
     return `${UI.tieuDe('Ghi thu chi')}${UI.dongNhac()}
       ${UI.chonKy(['Ngày trước', false], `<b>${ten}</b>, ${MM.ngayHienThi(ngay)}`, ['Ngày sau', ngay >= nay], 'doiNgay')}
       <button type="button" class="nut rong" id="nutChonNgay" data-lam="chonNgay">${UI.bt('but')} Ghi hoặc sửa ngày khác</button>
       <section class="bieu-ngu"><div><h2>${ngay === nay ? 'Hôm nay' : `Ngày ${MM.ngayNgan(ngay)}`} bạn đã chi những khoản nào?</h2>
-        <p>${xong ? '<b id="xongNgay">✓ Đã ghi xong ngày này.</b>' : 'Xác nhận từng khoản bên dưới.'}<br>Tổng chi trong ngày: <b class="tien" id="chiNgay">${MM.tien(NV.tong(trongNgay).chi)}</b></p></div>${UI.hinhBang}</section>
-      ${theThu(ngay)}
-      <div id="theNgay">${theoNgay.map((k) => hangKhoan(k, ngay)).join('')}</div>
-      ${ngay === nay ? UI.nutNhanh() : ''}
-      ${theoTuan.length ? `<div class="dau-the"><h2>Tuần ${MM.ngayNgan(dau)} – ${MM.ngayNgan(MM.congNgay(dau, 6))}</h2></div><div id="theTuan">${theoTuan.map((k) => hangKhoan(k, ngay)).join('')}</div>` : ''}
-      ${theoThang.length ? `<div class="dau-the"><h2>${MM.thangHienThi(ngay.slice(0, 7))}</h2></div><div id="theThang">${theoThang.map((k) => hangKhoan(k, ngay)).join('')}</div>` : ''}
-      ${chiKhac(ngay)}
+        <p>${xong ? '<b id="xongNgay">✓ Đã ghi xong ngày này.</b>' : 'Xác nhận từng khoản bên dưới.'}<br>Tổng chi trong ngày: <b class="tien" id="chiNgay">${MM.tien(NV.tong(trongNgay).chi)}</b>${phatSinh ? `, phát sinh <b class="tien">${MM.tien(phatSinh)}</b>` : ''}</p></div>${UI.hinhBang}</section>
+      ${theThu(ngay)}${thuTuan.length ? `<div id="theThuTuan">${thuTuan.map((k) => hangKhoan(k, ngay)).join('')}</div>` : ''}
+      ${UI.haiCheDo('mucGhi', [['hangTuan', 'Chi hằng tuần'], ['phatSinh', 'Phát sinh']], UI.mucGhi)}${tongMuc(ngay)}
+      ${UI.mucGhi === 'hangTuan' ? `<div id="theNgay">${theoNgay.map((k) => hangKhoan(k, ngay)).join('')}</div>
+      ${nhom('theTuan', `Tuần ${tenTuan}${ngoaiMuc ? ' <small class="phu">ngoài mức tuần</small>' : ''}`, theoTuan)}${hoiPhatSinh(ngay)}`
+    : `${nhom('theThang', `Hằng tháng, ${MM.thangHienThi(ngay.slice(0, 7)).toLowerCase()}`, theoThang)}
+      ${ngay === nay ? UI.nutNhanh() : ''}${chiKhac(ngay)}
+      <div class="dau-the"><h2>Thêm khoản hỏi hằng tháng</h2></div>${goiYThang()}`}
       ${UI.nhacSaoLuu()}`;
   };
 
+  UI.lam.mucGhi = (nut) => { UI.mucGhi = nut.dataset.v; UI.ve(); UI.$('.hai-che-do').scrollIntoView({ block: 'nearest' }); };
   UI.lam.doiNgay = (nut) => {
     const moi = MM.congNgay(ngayXem(), +nut.dataset.n), nay = MM.homNayISO();
     if (moi > nay) return;

@@ -13,7 +13,7 @@
     return n !== null && n > 7 ? `<section class="the nhac" id="nhacSaoLuu"><p><b>Đã ${n} ngày chưa sao lưu.</b> Dữ liệu chỉ nằm trên máy này.</p><button type="button" class="nut" data-lam="saoLuu">Sao lưu ngay</button></section>` : '';
   };
 
-  const thanh = (ten, x) => {
+  const thanh = UI.thanhMuc = (ten, x) => {
     const vuot = x.con < 0;
     return `<div class="ngan-sach${vuot ? ' vuot' : ''}"><div class="dong"><span>${ten}</span><span><b class="tien">${MM.tien(x.daChi)}</b> / <span class="tien">${MM.tien(x.muc)}</span></span></div>
       <div class="thanh" aria-hidden="true"><i style="width:${x.muc ? Math.min(100, (x.daChi / x.muc) * 100) : 0}%"></i></div><small>${vuot ? `Vượt ${MM.tien(-x.con)}` : `Còn ${MM.tien(x.con)}`}</small></div>`;
@@ -25,13 +25,15 @@
   function theNganSach(thang, nay) {
     const dangXem = thang === nay.slice(0, 7), x = NV.nganSachThang(thang);
     if (!x.muc && !NV.mucNganSach(nay).soTien) return '';
-    return `<section class="the" id="theNganSach"><div class="dau-the"><h2>Ngân sách ngày thường</h2></div>${dangXem ? thanh('Hôm nay', NV.nganSach(nay, nay)) + thanh('Tuần này', NV.nganSachTuan(nay)) : ''}${thanh(MM.thangHienThi(thang), x)}${dangXem ? tuanTruoc(nay) : ''}</section>`;
+    return `<section class="the" id="theNganSach"><div class="dau-the"><h2>Chi hằng tuần</h2></div>${dangXem ? thanh('Hôm nay', NV.nganSach(nay, nay)) + thanh('Tuần này', NV.nganSachTuan(nay)) : ''}${thanh(MM.thangHienThi(thang), x)}${dangXem ? tuanTruoc(nay) : ''}</section>`;
   }
   function theChiPhi(thang) {
     const ds = NV.trongThang(thang).filter((g) => g.loai === 'chi'), tong = NV.tong(ds).chi;
-    const cong = (loc) => NV.tong(ds.filter(loc)).chi, coDinh = ['caPhe', 'anSang', 'xang'];
+    const cong = (id) => NV.tong(ds.filter((g) => g.danhMucId === id)).chi, phatSinh = NV.tong(ds.filter(NV.laPhatSinh)).chi;
     const hang = (id, ten, n) => `<div class="hang">${UI.hinh(id, 'chi')}<span>${ten}<small>${tong ? Math.round((n / tong) * 100) : 0}% tổng chi</small></span><span class="tien chi">${MM.tien(n)}</span></div>`;
-    return `<section class="the" id="theChiPhi"><div class="dau-the"><h2>Chi theo khoản</h2></div>${hang('caPhe', 'Cà phê', cong((g) => g.danhMucId === 'caPhe'))}${hang('anSang', 'Ăn sáng', cong((g) => g.danhMucId === 'anSang'))}${hang('xang', 'Xăng', cong((g) => g.danhMucId === 'xang'))}${hang('muaSam', 'Phát sinh', cong((g) => !coDinh.includes(g.danhMucId)))}</section>`;
+    const dau = (ten, n, id) => `<div class="dau-the"><h2>${ten}</h2><b class="tien chi" id="${id}">${MM.tien(n)}</b></div>`;
+    return `<section class="the" id="theChiPhi">${dau('Chi cố định trong tháng', tong - phatSinh, 'tqCoDinh')}${hang('caPhe', 'Cà phê', cong('caPhe'))}${hang('anSang', 'Ăn sáng', cong('anSang'))}${hang('xang', 'Xăng', cong('xang'))}</section>
+      <section class="the" id="thePhatSinh">${dau('Chi phát sinh trong tháng', phatSinh, 'tqPhatSinh')}${NV.phatSinhTheoDm(ds).map((d) => hang(d.id, MM.thoat(d.ten), d.tong)).join('') || '<p class="phu">Chưa có khoản nào.</p>'}<button type="button" class="hang lien-ket" data-lam="moHomNay" data-muc="phatSinh">Ghi khoản phát sinh</button></section>`;
   }
   function theSapNhan(nay) {
     const ds = NV.sapNhan();
@@ -57,21 +59,21 @@
     const dieuChinh = NV.dieuChinhKy(thang);
     const cho = NV.khoanTrongNgay(nay).filter((k) => { const ky = NV.ky(k, nay); return !NV.traLoi(k.id, ky) && NV.denHan(k, ky); });
     const chuaChiKhac = !NV.chiKhac(nay).length && !NV.traLoi(NV.CHI_KHAC.id, nay), soViec = cho.length + chuaChiKhac;
-    const viec = (hinh, ten, phu, lop) => `<button type="button" class="hang" data-lam="moHomNay">${hinh}<span>${ten}</span><span class="${lop}">${phu}</span>${UI.bt('phai')}</button>`;
+    const viec = (hinh, ten, phu, lop, muc = 'hangTuan') => `<button type="button" class="hang" data-lam="moHomNay" data-muc="${muc}">${hinh}<span>${ten}</span><span class="${lop}">${phu}</span>${UI.bt('phai')}</button>`;
     return `${UI.dauTrang()}
       <div class="dau-the"><h1>Tổng quan</h1><select id="chonThang" aria-label="Chọn tháng">${cacThang.map((x) => `<option value="${x}"${x === thang ? ' selected' : ''}>${MM.thangHienThi(x)}</option>`).join('')}</select></div>
       <div class="ba-o">${UI.oSo('la', 'len', 'Thu tháng', MM.tien(t.thu), 'tqThu')}${UI.oSo('cam', 'xuong', 'Chi tháng', MM.tien(t.chi), 'tqChi')}${UI.oSo('xanh', 'lop', thang === thangNay ? 'Số dư' : 'Số dư cuối tháng', MM.tien(NV.soDu(cuoi)), 'soDu')}</div>
       <div class="phu"><div class="dong"><span>Chênh lệch thu chi</span><b class="tien" id="chenhLech">${t.thu > t.chi ? '+' : ''}${MM.tien(t.thu - t.chi)}</b></div><div class="dong"><span>Số dư đầu tháng ${thang.slice(5)}</span><b class="tien" id="dauThang">${MM.tien(dauKy)}</b></div>${dieuChinh ? `<div class="dong"><span>Điều chỉnh số dư</span><b class="tien" id="dieuChinhThang">${dieuChinh > 0 ? '+' : ''}${MM.tien(dieuChinh)}</b></div>` : ''}
         ${thang === thangNay ? `<button type="button" class="nut rong" id="nutDoiChieu" data-lam="doiChieu">${UI.bt('lop')} Đối chiếu với tiền thật</button>` : ''}</div>
       <section class="the" id="canXacNhan"><div class="dau-the"><h2>${UI.bt('lich')} Cần xác nhận hôm nay</h2>${soViec ? `<span class="so-viec">${soViec}</span>` : ''}</div>
-        ${soViec ? cho.map((k) => { const m = NV.muc(k, NV.ky(k, nay)); return viec(UI.hinh(k.danhMucId, k.loai), MM.thoat(k.ten), m.soTien ? MM.tien(m.soTien) : 'Chưa xác nhận', m.soTien ? `tien ${k.loai}` : 'phu'); }).join('')
+        ${soViec ? cho.map((k) => { const m = NV.muc(k, NV.ky(k, nay)); return viec(UI.hinh(k.danhMucId, k.loai), MM.thoat(k.ten), m.soTien ? MM.tien(m.soTien) : 'Chưa xác nhận', m.soTien ? `tien ${k.loai}` : 'phu', k.chuKy === 'thang' ? 'phatSinh' : 'hangTuan'); }).join('')
           + (chuaChiKhac ? viec(UI.hinh('', 'chi'), 'Khoản chi khác', 'Chưa xác nhận', 'phu') : '') : '<p class="thu"><b>✓ Đã xác nhận đủ.</b></p>'}</section>
       ${thang === thangNay ? UI.theDuBao() : ''}${theNganSach(thang, nay)}${theChiPhi(thang)}${theBieuDo(thang, dau)}${theSapNhan(nay)}
       <section class="the"><div class="dau-the"><h2>Giao dịch gần đây</h2>${MM.D.giaoDich.length ? '<button type="button" class="lien-ket" data-lam="chuyen" data-man="lichSu">Xem tất cả</button>' : ''}</div>
         ${MM.D.giaoDich.slice(0, 5).map((g) => UI.hangGiaoDich(g, true)).join('') || '<p class="phu">Chưa có giao dịch nào.</p>'}</section>
       ${UI.nhacSaoLuu()}`;
   };
-  UI.lam.moHomNay = () => { UI.ngayXem = null; UI.hienTai = 'homNay'; UI.ve(); scrollTo(0, 0); };
+  UI.lam.moHomNay = (nut) => { UI.mucGhi = nut.dataset.muc || 'hangTuan'; UI.ngayXem = null; UI.hienTai = 'homNay'; UI.ve(); scrollTo(0, 0); };
   document.addEventListener('change', (e) => { if (e.target.id === 'chonThang') { thangChon = e.target.value; UI.ve(); } });
 
   document.querySelectorAll('nav button').forEach((b) => { b.innerHTML = UI.bt(b.dataset.bt) + b.textContent; });
