@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MY MONEY</title>
+<meta name="description" content="Ghi và tổng kết thu chi cá nhân">
+<meta name="theme-color" content="#f5f8fe">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MY MONEY">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/00b-giao-dien.js"></script>
+</head>
+<body>
+<div id="banMoi" class="bang-tin" role="status" hidden>
+  <span>Có bản mới của MY MONEY.</span><button type="button" class="nut nho" data-lam="capNhatApp">Cập nhật</button>
+</div>
+<main id="man" tabindex="-1"><p class="phu giua">Đang mở dữ liệu…</p></main>
+<div id="day" hidden>
+  <div id="tin" role="status" aria-live="polite" hidden></div>
+  <button type="button" id="nutThem" data-lam="themPhatSinh" aria-label="Thêm khoản thu chi"></button>
+  <nav aria-label="Chức năng chính">
+    <button type="button" data-lam="chuyen" data-man="tongQuan" data-bt="nha">Tổng quan</button>
+    <button type="button" data-lam="chuyen" data-man="homNay" data-bt="cong">Ghi thu chi</button>
+    <button type="button" data-lam="chuyen" data-man="lich" data-bt="lichThang">Lịch</button>
+    <button type="button" data-lam="chuyen" data-man="baoCao" data-bt="baoCao">Báo cáo</button>
+    <button type="button" data-lam="chuyen" data-man="caiDat" data-bt="banhRang">Cài đặt</button>
+  </nav>
+</div>
+<div id="banIn" class="sang"></div>
+<dialog id="to" aria-labelledby="toTen"></dialog>
+<noscript>MY MONEY cần bật JavaScript để chạy.</noscript>
+<script src="lib/chart.umd.min.js"></script>
+<script src="lib/write-excel-file.min.js"></script>
+<script src="js/00-phien-ban.js"></script>
+<script src="js/01-core.js"></script>
+<script src="js/02-storage.js"></script>
+<script src="js/03-nghiep-vu.js"></script>
+<script src="js/03b-nhac-viec.js"></script>
+<script src="js/03c-ngan-sach.js"></script>
+<script src="js/03d-bao-cao.js"></script>
+<script src="js/03e-du-bao.js"></script>
+<script src="js/04-ui.js"></script>
+<script src="js/05-bieu-tuong.js"></script>
+<script src="js/06-bieu-do.js"></script>
+<script src="js/09-tong-quan.js"></script>
+<script src="js/10-hom-nay.js"></script>
+<script src="js/11-giao-dich.js"></script>
+<script src="js/12-lich-su.js"></script>
+<script src="js/12b-lich.js"></script>
+<script src="js/13-cai-dat.js"></script>
+<script src="js/14-nhac-viec.js"></script>
+<script src="js/15-bao-cao.js"></script>
+<script src="js/16-xuat.js"></script>
+<script src="js/17-nut-nhanh.js"></script>
+<script src="js/18-doi-chieu.js"></script>
+<script src="js/99-app.js"></script>
+</body>
+</html>

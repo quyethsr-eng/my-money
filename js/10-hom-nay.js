@@ -1,0 +1,124 @@
+/* MY MONEY – màn hình "Ghi thu chi": trả lời khoản định kỳ bằng một chạm. */
+(function () {
+  'use strict';
+  const MM = window.MM, { UI, NV } = MM;
+  UI.ngayXem = null; // null = hôm nay, để qua nửa đêm app tự sang ngày mới
+  const ngayXem = () => UI.ngayXem || MM.homNayISO();
+  const khoanTu = (nut) => MM.D.khoan.find((k) => k.id === nut.dataset.id);
+
+  // Số tiền đang gõ dở ở từng hàng, để trả lời hàng này không làm mất số vừa sửa ở hàng khác.
+  const goDo = new Map();
+  document.addEventListener('input', (e) => { const f = e.target.closest('form[data-gui=ghiHang]'); if (f) goDo.set(`${f.dataset.id}|${f.dataset.ky}`, e.target.value); });
+  document.addEventListener('focusin', (e) => { if (e.target.closest('form[data-gui=ghiHang]') && e.target.matches('.o-tien')) e.target.select(); });
+
+  const HOI = { caPhe: 'Bạn đã uống cà phê hôm nay chứ?', anSang: 'Bạn có ăn sáng hôm nay không?' };
+  UI.hangKhoan = hangKhoan;
+  function hangKhoan(k, ngay) {
+    const ky = NV.ky(k, ngay), tl = NV.traLoi(k.id, ky), muc = NV.muc(k, ky), id = MM.thoat(k.id), ten = MM.thoat(k.ten);
+    const [co, khong, hoiKy] = NV.loi(k), dl = `data-id="${id}" data-ky="${ky}"`, hinh = UI.hinh(k.danhMucId, k.loai), dai = k.chuKy !== 'ngay';
+    if (tl && tl.trangThai === 'da_ghi') {
+      const g = NV.giaoDich(tl.giaoDichId);
+      return `<section class="the khoan xong" data-khoan="${id}" data-tt="da_ghi">${hinh}<span><b>${ten}</b><small><span class="thu">✓ ${co}</span> <span class="tien ${k.loai}">${MM.tien(g.soTien)}</span>${dai ? ` ngày ${MM.ngayNgan(g.ngay)}` : ''}</small></span>
+        <button type="button" class="lien-ket" data-lam="suaGiaoDich" data-id="${MM.thoat(g.id)}" aria-label="Sửa ${ten}">Sửa</button></section>`;
+    }
+    if (tl) {
+      return `<section class="the khoan xong" data-khoan="${id}" data-tt="khong">${hinh}<span><b>${ten}</b><small>${khong}${tl.lyDo ? `: ${MM.thoat(tl.lyDo)}` : ''}</small></span>
+        <button type="button" class="lien-ket" data-lam="traLoiLai" ${dl} aria-label="Trả lời lại ${ten}">Trả lời lại</button></section>`;
+    }
+    const nay = ngay === MM.homNayISO();
+    const hoi = !dai ? (nay && HOI[k.id]) || 'Chưa trả lời' : NV.denHan(k, ky) ? MM.thoat(hoiKy) : k.chuKy === 'thang' ? `Đến hạn ${MM.ngayNgan(NV.ngayHan(k, ky))}` : `Dự kiến ${MM.TEN_THU[muc.thu]}`;
+    const go = goDo.get(`${k.id}|${ky}`) ?? (muc.soTien ? MM.so(muc.soTien) : '');
+    return `<form class="the khoan" data-gui="ghiHang" data-khoan="${id}" data-tt="chua" ${dl}>${hinh}<span class="ten"><b>${ten}</b><small>${hoi}</small></span>
+      <button class="nut co" aria-label="${ten}: ${co}">${UI.bt('dau')} ${co}</button>
+      <label class="o-sua"><input class="o-tien" name="soTien" inputmode="numeric" autocomplete="off" maxlength="15" placeholder="Nhập số tiền" aria-label="Số tiền ${ten}" value="${go}"><i>đ</i>${UI.bt('but')}</label>
+      <button type="button" class="nut" data-lam="${k.loai === 'thu' ? 'chuaNhan' : 'khongPhatSinh'}" ${dl} aria-label="${ten}: ${khong}">${UI.bt('x')} ${khong}</button>
+      ${muc.soTien2 ? `<button type="button" class="nut nhanh" data-lam="ghiNhanh" data-tien="${muc.soTien2}" ${dl}>${co} ${MM.tien(muc.soTien2)}</button>` : ''}<p class="loi" role="alert"></p></form>`;
+  }
+
+  function chiKhac(ngay) {
+    const ds = NV.chiKhac(ngay), k = NV.CHI_KHAC, dl = `data-id="${k.id}" data-ky="${ngay}"`, khong = !ds.length && NV.traLoi(k.id, ngay);
+    const nut = ds.length ? `<span class="tien chi">${MM.tien(NV.tong(ds).chi)}</span>`
+      : khong ? `<button type="button" class="lien-ket" data-lam="traLoiLai" ${dl} aria-label="Trả lời lại Chi khác">Trả lời lại</button>`
+        : `<button type="button" class="nut" data-lam="khongPhatSinh" ${dl}>${UI.bt('x')} Không có</button>`;
+    const dm = MM.D.danhMuc.filter((d) => d.loai === 'chi' && d.nhom !== 'coDinh' && !d.an);
+    const hang = (d, loai) => `<button type="button" class="hang the" data-lam="themPhatSinh" data-loai="${loai}" data-dm="${MM.thoat(d.id)}">${UI.hinh(d.id, loai)}<span>${MM.thoat(d.ten)}</span>${UI.bt('phai')}</button>`;
+    return `<section data-khoan="${k.id}" data-tt="${ds.length ? 'da_ghi' : khong ? 'khong' : 'chua'}"><div class="dau-the"><h2>${ds.length ? `Đã ghi ${ds.length} khoản khác` : khong ? '✓ Không có khoản khác' : 'Ghi thêm các khoản khác'}</h2>${nut}</div>
+      ${ds.length ? `<div class="the">${ds.map((g) => UI.hangGiaoDich(g)).join('')}</div>` : ''}
+      <div class="ds-dm">${dm.map((d) => hang(d, 'chi')).join('')}${hang({ id: 'thuPhatSinh', ten: 'Thu phát sinh' }, 'thu')}</div></section>`;
+  }
+
+  UI.man.homNay = () => {
+    const nay = MM.homNayISO(), ngay = ngayXem(), ds = NV.khoanTrongNgay(ngay);
+    const theoNgay = ds.filter((k) => k.chuKy === 'ngay'), theoTuan = ds.filter((k) => k.chuKy === 'tuan'), theoThang = ds.filter((k) => k.chuKy === 'thang');
+    const trongNgay = MM.D.giaoDich.filter((g) => g.ngay === ngay), thuPS = trongNgay.filter((g) => !g.khoanId && g.loai === 'thu');
+    const xong = NV.xongNgay(ngay), dau = MM.dauTuan(ngay);
+    const ten = ngay === nay ? 'Hôm nay' : ngay === MM.congNgay(nay, -1) ? 'Hôm qua' : MM.TEN_THU[MM.thu(ngay)];
+    return `${UI.tieuDe('Ghi thu chi')}${UI.dongNhac()}
+      ${UI.chonKy(['Ngày trước', ngay <= MM.D.thietLap.ngayBatDau], `<b>${ten}</b>, ${MM.ngayHienThi(ngay)}`, ['Ngày sau', ngay >= nay], 'doiNgay')}
+      <section class="bieu-ngu"><div><h2>${ngay === nay ? 'Hôm nay' : `Ngày ${MM.ngayNgan(ngay)}`} bạn đã chi những khoản nào?</h2>
+        <p>${xong ? '<b id="xongNgay">✓ Đã ghi xong ngày này.</b>' : 'Xác nhận từng khoản bên dưới.'}<br>Tổng chi trong ngày: <b class="tien" id="chiNgay">${MM.tien(NV.tong(trongNgay).chi)}</b></p></div>${UI.hinhBang}</section>
+      <div id="theNgay">${theoNgay.map((k) => hangKhoan(k, ngay)).join('')}</div>
+      ${ngay === nay ? UI.nutNhanh() : ''}
+      ${theoTuan.length ? `<div class="dau-the"><h2>Tuần ${MM.ngayNgan(dau)} – ${MM.ngayNgan(MM.congNgay(dau, 6))}</h2></div><div id="theTuan">${theoTuan.map((k) => hangKhoan(k, ngay)).join('')}</div>` : ''}
+      ${theoThang.length ? `<div class="dau-the"><h2>${MM.thangHienThi(ngay.slice(0, 7))}</h2></div><div id="theThang">${theoThang.map((k) => hangKhoan(k, ngay)).join('')}</div>` : ''}
+      ${chiKhac(ngay)}
+      ${thuPS.length ? `<div class="dau-the"><h2>Thu phát sinh trong ngày</h2></div><section class="the">${thuPS.map((g) => UI.hangGiaoDich(g)).join('')}</section>` : ''}
+      ${UI.nhacSaoLuu()}`;
+  };
+
+  UI.lam.doiNgay = (nut) => {
+    const moi = MM.congNgay(ngayXem(), +nut.dataset.n), nay = MM.homNayISO();
+    if (moi > nay || moi < MM.D.thietLap.ngayBatDau) return;
+    UI.ngayXem = moi === nay ? null : moi;
+    UI.ve();
+  };
+  const hoanTacGhi = (id) => () => NV.xoaGiaoDich(id);
+  UI.lam.ghiNhanh = async (nut) => {
+    const k = khoanTu(nut), { ky } = nut.dataset, soTien = +nut.dataset.tien;
+    const id = await NV.ghiKhoan(k, ky, { soTien, ngay: ngayXem() });
+    UI.ve();
+    UI.tin(`${k.ten}: đã ghi ${MM.tien(soTien)}.${NV.canhBaoNganSach(NV.giaoDich(id))}`, { hoanTac: hoanTacGhi(id) });
+  };
+  UI.gui.ghiHang = async (d, f) => {
+    const k = khoanTu(f), { ky } = f.dataset, soTien = MM.docTien(d.soTien);
+    // Tuần, tháng đã qua: phải hỏi ngày thực tế, nên mở hộp nhập đầy đủ.
+    if (k.chuKy !== 'ngay' && ky < NV.ky(k, MM.homNayISO())) { moGhiKhoan(k, ky, soTien); return; }
+    const id = await NV.ghiKhoan(k, ky, { soTien, ngay: ngayXem() });
+    goDo.delete(`${k.id}|${ky}`);
+    UI.ve();
+    UI.tin(`${k.ten}: đã ghi ${MM.tien(soTien)}.${NV.canhBaoNganSach(NV.giaoDich(id))}`, { hoanTac: hoanTacGhi(id) });
+  };
+  UI.lam.khongPhatSinh = async (nut) => {
+    const { ky } = nut.dataset, k = nut.dataset.id === NV.CHI_KHAC.id ? NV.CHI_KHAC : khoanTu(nut);
+    await NV.khongPhatSinh(k, ky);
+    UI.ve();
+    UI.tin(`${k.ten}: ${NV.loi(k)[1].toLowerCase()}`, { hoanTac: () => NV.boKhongPhatSinh(k.id, ky) });
+  };
+  UI.lam.traLoiLai = async (nut) => { await NV.boKhongPhatSinh(nut.dataset.id, nut.dataset.ky); UI.ve(); };
+
+  UI.lam.chuaNhan = (nut) => {
+    const k = khoanTu(nut);
+    UI.moTo(`<form data-gui="chuaNhan" data-id="${MM.thoat(k.id)}" data-ky="${nut.dataset.ky}"><h2 id="toTen">${MM.thoat(k.ten)}: chưa nhận</h2><p>Khoản này không cộng vào số dư. Khi nhận được tiền, bấm "Trả lời lại".</p>
+      <label>Lý do <span class="phu">(không bắt buộc)</span><input name="lyDo" maxlength="200" autocomplete="off"></label>${UI.nutLuu('Ghi là chưa nhận')}</form>`);
+  };
+  UI.gui.chuaNhan = async (d, f) => {
+    const k = MM.D.khoan.find((x) => x.id === f.dataset.id), { ky } = f.dataset;
+    await NV.khongPhatSinh(k, ky, d.lyDo.trim());
+    UI.dongTo(); UI.ve();
+    UI.tin(`${k.ten}: chưa nhận`, { hoanTac: () => NV.boKhongPhatSinh(k.id, ky) });
+  };
+
+  function moGhiKhoan(k, ky, soTien) {
+    UI.moTo(`<form data-gui="ghiKhoan" data-id="${MM.thoat(k.id)}" data-ky="${ky}"><h2 id="toTen">${MM.thoat(k.ten)}</h2>
+      ${UI.oTien('soTien', k.loai === 'thu' ? 'Số tiền thực nhận' : 'Số tiền thực chi', soTien)}
+      <label>Ngày ${k.loai} thực tế <span class="phu">(tính cho ${k.chuKy === 'thang' ? MM.thangHienThi(ky.slice(0, 7)).toLowerCase() : `tuần ${MM.ngayNgan(ky)} – ${MM.ngayNgan(MM.congNgay(ky, 6))}`})</span><input type="date" name="ngay" value="${ngayXem()}" min="${MM.D.thietLap.ngayBatDau}" max="${MM.homNayISO()}"></label>
+      <label>Ghi chú <input name="ghiChu" maxlength="200" autocomplete="off"></label>${UI.nutLuu('Ghi nhận')}</form>`);
+    const o = UI.$('#to .o-tien'); o.focus(); o.select();
+  }
+  UI.gui.ghiKhoan = async (d, f) => {
+    const k = MM.D.khoan.find((x) => x.id === f.dataset.id), soTien = MM.docTien(d.soTien), ky = f.dataset.ky;
+    const id = await NV.ghiKhoan(k, ky, { soTien, ngay: d.ngay, ghiChu: d.ghiChu.trim() });
+    UI.dongTo(); UI.ve();
+    UI.tin(`${k.ten}: đã ghi ${MM.tien(soTien)}.${NV.canhBaoNganSach(NV.giaoDich(id))}`, { hoanTac: hoanTacGhi(id) });
+  };
+})();
