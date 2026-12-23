@@ -281,3 +281,11 @@ summary { min-height: 44px; padding: 10px 0; color: var(--mau-chinh); font-weigh
 .tong-muc p { margin: 4px 0 0; }
 .hai-che-do { scroll-margin-top: 10px; }
 #bcDanhMuc h3 { margin: 14px 0 4px; font-size: 15px; }
+.hai-o { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+.hai-o input { min-width: 0; }
+#locThem summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--mau-chinh); cursor: pointer; }
+.theo-thu > div { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 30px; }
+.theo-thu i { height: 8px; border-radius: 4px; background: var(--mau-chinh-nhat); overflow: hidden; }
+.theo-thu u { display: block; height: 100%; border-radius: 4px; background: var(--mau-chinh); }
+.theo-thu .cao u { background: var(--mau-chi); } .theo-thu .cao b { color: var(--mau-chi); }
+.theo-thu b { font-size: 14px; }

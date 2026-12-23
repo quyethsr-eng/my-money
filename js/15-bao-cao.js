@@ -47,11 +47,24 @@
       ${hang('Tổng chi', 'chi', x.tongNay.chi, x.tongTruoc.chi, true)}${hang('Tổng thu', 'thu', x.tongNay.thu, x.tongTruoc.thu, true)}${x.ds.filter((d) => d.loai === 'chi').map((d) => hang(MM.thoat(d.ten), 'chi', d.nay, d.truoc)).join('')}`, 'bcSoSanh');
   }
 
+  // Tháng này: thêm mức bình quân 4 tuần gần nhất. Tháng cũ: chỉ hai số đếm của tháng đó.
+  function theThoiQuen(ky) {
+    const t = NV.thoiQuenThang(ky), dem = dong('Ngày không uống cà phê', `${t.khongCaPhe} ngày`) + dong('Ngày quên ghi', `${t.quen} ngày`);
+    if (ky !== MM.homNayISO().slice(0, 7)) return the('Thói quen', dem, 'bcThoiQuen');
+    const x = NV.thoiQuen();
+    if (!x.du) return the('Thói quen', `<p class="phu">Cần ít nhất ${NV.SO_NGAY_THOI_QUEN} ngày có ghi để tính, hiện có ${x.so} ngày.</p>${dem}`, 'bcThoiQuen');
+    const max = x.cao ? x.cao.tb : 0;
+    return the('Thói quen', `${x.cao ? `<p>Chi nhiều nhất vào <b id="tqCao">${MM.TEN_THU[x.cao.thu]}</b>, bình quân ${MM.tien(x.cao.tb)}.</p>` : ''}
+      ${dong('Chi bình quân mỗi ngày', MM.tien(x.tb))}${dong('Cà phê, ăn sáng, xăng', MM.tien(x.tbCoDinh))}${dong('Phát sinh', MM.tien(x.tbPhatSinh))}
+      <h3>Bình quân theo thứ</h3><div class="theo-thu">${x.ngayTuan.map((n) => `<div class="${x.cao && n.thu === x.cao.thu ? 'cao' : ''}"><span>${n.thu === 7 ? 'CN' : `T${n.thu + 1}`}</span><i aria-hidden="true"><u style="width:${max && n.tb ? (n.tb / max) * 100 : 0}%"></u></i><b class="tien">${n.tb === null ? 'Chưa có' : MM.tien(n.tb)}</b></div>`).join('')}</div>
+      <p class="phu">Tính từ ${MM.ngayNgan(x.tu)} đến ${MM.ngayNgan(x.den)}, chia cho ${x.so} ngày có ghi.</p><h3>${MM.thangHienThi(ky)}</h3>${dem}`, 'bcThoiQuen');
+  }
+
   function veThang(ky) {
     const b = NV.baoCao(ky);
-    if (!b.ds.length) return `<p class="the giua">Tháng này chưa có giao dịch nào.</p>${theDieuChinh(b)}<section class="the">${nutKhoang}</section>`;
+    if (!b.ds.length) return `<p class="the giua">Tháng này chưa có giao dịch nào.</p>${theDieuChinh(b)}${theThoiQuen(ky)}<section class="the">${nutKhoang}</section>`;
     const ngay = NV.chiTheoNgay(ky);
-    return `${baO(b)}${theDieuChinh(b)}${theNhomChi(b)}${theSoSanh(ky)}${b.chi ? the('Chi theo ngày', UI.oBieuDo(`Chi từng ngày trong ${MM.thangHienThi(ky)}`, 190, BD.cotChi(ngay.map((_, i) => String(i + 1)), ngay, (i) => `Ngày ${i + 1}/${ky.slice(5)}`))) : ''}${theCoCau(b)}${nutXuat()}`;
+    return `${baO(b)}${theDieuChinh(b)}${theNhomChi(b)}${theThoiQuen(ky)}${theSoSanh(ky)}${b.chi ? the('Chi theo ngày', UI.oBieuDo(`Chi từng ngày trong ${MM.thangHienThi(ky)}`, 190, BD.cotChi(ngay.map((_, i) => String(i + 1)), ngay, (i) => `Ngày ${i + 1}/${ky.slice(5)}`))) : ''}${theCoCau(b)}${nutXuat()}`;
   }
 
   // Bảng hẹp trên iPhone: bỏ chữ "đ"; số từ 100 triệu ghi gọn để không cuộn ngang.

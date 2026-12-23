@@ -124,6 +124,8 @@
         && Number.isSafeInteger(x.soTien) && x.soTien !== 0 && Number.isSafeInteger(x.thucTe) && laSo(x.luc))))
       || (co(tlap.nutNhanh) && !(Array.isArray(tlap.nutNhanh) && khongTrung(tlap.nutNhanh, 'id') && tlap.nutNhanh.every((x) => x && chu(x.id) && chu(x.ten) && chiDm.has(x.danhMucId)
         && Number.isSafeInteger(x.soTien) && x.soTien > 0)))) return 'Điều chỉnh số dư hoặc nút chi nhanh trong bản sao lưu bị hỏng.';
+    if (co(tlap.mucDanhMuc) && !(typeof tlap.mucDanhMuc === 'object' && !Array.isArray(tlap.mucDanhMuc) && Object.values(tlap.mucDanhMuc).every((ds) => Array.isArray(ds)
+      && ds.every((m) => m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m.tuThang) && Number.isSafeInteger(m.soTien) && m.soTien >= 0)))) return 'Mức chi theo danh mục trong bản sao lưu bị hỏng.';
     if (d.giaoDich.some((x) => x.ngay < tlap.ngayBatDau)) return 'Có giao dịch trước ngày bắt đầu, bản sao lưu không hợp lệ.';
     return '';
   }

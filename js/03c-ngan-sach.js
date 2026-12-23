@@ -34,6 +34,10 @@
 
   // Câu cảnh báo sau khi ghi một khoản, '' nếu chưa vượt hoặc khoản đó không thuộc ngân sách.
   NV.canhBaoNganSach = (g) => {
+    if (g && NV.laPhatSinh(g)) {
+      const x = NV.chiMucThang(g.danhMucId, g.ngay.slice(0, 7));
+      return x.muc && x.con < 0 ? ` Vượt mức ${NV.danhMuc(g.danhMucId).ten} tháng ${g.ngay.slice(5, 7)}: ${MM.tien(-x.con)}.` : '';
+    }
     if (!g || !thuocNganSach(g) || !NV.mucNganSach(g.ngay).soTien) return '';
     for (const [ten, x] of [['tháng', NV.nganSachThang(g.ngay.slice(0, 7))], ['tuần', NV.nganSachTuan(g.ngay)], ['ngày', NV.nganSach(g.ngay, g.ngay)]]) {
       if (x.con < 0) return ` Vượt ngân sách ${ten} ${MM.tien(-x.con)}.`;

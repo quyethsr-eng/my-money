@@ -11,6 +11,7 @@
       await kho.mo();
       await kho.nap();
       veLai();
+      UI.moTuLienKet();
       UI.kiemNhac();
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     } catch (e) {

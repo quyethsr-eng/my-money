@@ -4,8 +4,8 @@
   const MM = window.MM, { UI, NV } = MM;
 
   // ----- Lần đầu -----
-  UI.man.batDau = () => `${UI.dauTrang()}<h1>Bắt đầu dùng MY MONEY</h1>
-    <p>Nhập số tiền bạn đang có. Cà phê 25.000 đ, ăn sáng 25.000 đ và xăng 60.000 đ mỗi tuần đã đặt sẵn, đổi được trong Cài đặt.</p>
+  UI.man.batDau = () => `${UI.dauTrang()}${UI.canhBaoNoi()}<h1>Bắt đầu dùng MY MONEY</h1>
+    <p>${UI.laIPhone() && !UI.saiNoi() ? 'Nếu trước đây bạn đã ghi ở Safari hay máy khác, dữ liệu đó vẫn còn ở nơi cũ: bấm Cách chuyển dữ liệu bên dưới. ' : ''}Nhập số tiền bạn đang có. Cà phê 25.000 đ, ăn sáng 25.000 đ và xăng 60.000 đ mỗi tuần đã đặt sẵn, đổi được trong Cài đặt.</p>
     <form data-gui="batDau" class="the">${UI.oTien('soDu', 'Số dư ban đầu', 0)}
       <label>Tính từ ngày<input type="date" name="ngay" value="${MM.homNayISO()}" max="${MM.homNayISO()}"></label>
       <p class="loi" role="alert"></p><button class="nut chinh rong">Bắt đầu</button></form>
@@ -38,8 +38,9 @@
       <section class="the"><h2>Danh mục chi</h2>${dm('chi')}<button type="button" class="hang lien-ket" data-lam="themDanhMuc" data-loai="chi">Thêm danh mục chi</button></section>
       <section class="the"><h2>Danh mục thu</h2>${dm('thu')}<button type="button" class="hang lien-ket" data-lam="themDanhMuc" data-loai="thu">Thêm danh mục thu</button></section>
       <section class="the"><h2>Ngân sách chi ngày thường</h2><button type="button" class="hang" data-lam="suaNganSach"><span>Mỗi ngày<small>${NV.mucNganSach(nay).tinhXang ? 'Cà phê, ăn sáng, xăng' : 'Cà phê, ăn sáng'}</small></span><span class="tien">${NV.mucNganSach(nay).soTien ? MM.tien(NV.mucNganSach(nay).soTien) : 'Đang tắt'}</span></button></section>
+      <section class="the"><h2>Mức tháng cho khoản phát sinh</h2><button type="button" class="hang" data-lam="datMucThang"><span>Hiếu hỉ, cho con, sức khỏe...</span><b>${(() => { const n = NV.dmPhatSinh().filter((d) => NV.mucThang(d.id, nay.slice(0, 7))).length; return n ? `${n} mức` : 'Chưa đặt'; })()}</b></button></section>
       <section class="the"><h2>Nhắc việc</h2><button type="button" class="hang" data-lam="suaNhac"><span>Nhắc chi tiêu<small>Rà soát ${NV.chuKyRaSoat()} ngày một lần</small></span><b>${NV.gioNhac()}</b></button>
-        <p class="phu">MY MONEY chỉ nhắc khi đang mở. Để được nhắc cả khi đã đóng, hãy mở app Lời nhắc của iPhone, tạo lời nhắc "Ghi thu chi" lúc ${NV.gioNhac()}, lặp lại hằng ngày.</p></section>
+        <p class="phu">MY MONEY chỉ nhắc khi đang mở. Để được nhắc cả khi đã đóng, thêm lịch nhắc vào ứng dụng Lịch của iPhone, hoặc tự tạo lời nhắc hằng ngày trong app Lời nhắc.</p><button type="button" class="nut rong" data-lam="lichNhac">${UI.bt('lich')} Lịch nhắc trên iPhone</button>${/^http/.test(location.protocol) ? '<button type="button" class="hang lien-ket" data-lam="loiTat">Lối tắt ghi nhanh</button>' : ''}</section>
       <section class="the"><h2>Giao diện</h2><p></p>${UI.haiCheDo('datGiaoDien', [['sang', 'Sáng'], ['toi', 'Tối'], ['may', 'Theo máy']], MM_GIAO_DIEN.chon())}</section>
       <section class="the"><h2>Vùng nguy hiểm</h2><p class="phu">Dùng khi muốn xóa dữ liệu thử để bắt đầu ghi thật.</p><button type="button" class="nut xoa rong" data-lam="hoiXoaHet">${UI.bt('thungRac')} Xóa toàn bộ dữ liệu</button></section>
       <p class="phu giua">MY MONEY v${MM.PHIEN_BAN}</p>`;
@@ -126,12 +127,21 @@
     await NV.datNganSach({ soTien: canTien(d.soTien) || 0, tinhXang: !!d.tinhXang });
     UI.dongTo(); UI.ve(); UI.tin('Đã lưu ngân sách.');
   };
+  UI.lam.datMucThang = () => {
+    const thang = MM.homNayISO().slice(0, 7);
+    UI.moTo(`<form data-gui="datMucThang"><h2 id="toTen">Mức tháng cho khoản phát sinh</h2><p class="phu">Bỏ trống loại không cần. Vượt mức thì app báo, không chặn. Áp dụng từ ${MM.thangHienThi(thang).toLowerCase()}; không liên quan mức chi hằng tuần.</p>
+      ${NV.dmPhatSinh().filter((d) => !d.an || NV.mucThang(d.id, thang)).map((d) => UI.oTien(MM.thoat(`m_${d.id}`), MM.thoat(d.ten), NV.mucThang(d.id, thang), 'mỗi tháng')).join('')}${UI.nutLuu()}</form>`);
+  };
+  UI.gui.datMucThang = async (d) => {
+    await NV.datMucThang(Object.fromEntries(Object.entries(d).filter(([k]) => k.startsWith('m_')).map(([k, v]) => [k.slice(2), canTien(v) || 0])));
+    UI.dongTo(); UI.ve(); UI.tin('Đã lưu mức tháng.');
+  };
   UI.lam.suaNhac = () => UI.moTo(`<form data-gui="suaNhac"><h2 id="toTen">Nhắc việc</h2><label>Giờ nhắc<input type="time" name="gio" value="${NV.gioNhac()}"></label>
     <label>Rà soát sau mỗi<select name="chuKy">${[1, 2, 3, 4, 5, 6, 7, 14].map((n) => `<option value="${n}"${n === NV.chuKyRaSoat() ? ' selected' : ''}>${n} ngày</option>`).join('')}</select></label>${UI.nutLuu()}</form>`);
   UI.gui.suaNhac = async (d) => {
     if (!/^\d\d:\d\d$/.test(d.gio)) throw Object.assign(new Error('Chọn giờ nhắc.'), { choNguoiDung: true });
     await MM.kho.datThietLap({ gioNhac: d.gio, chuKyRaSoat: +d.chuKy });
-    UI.dongTo(); UI.ve(); UI.tin('Đã lưu giờ nhắc.');
+    UI.dongTo(); UI.ve(); UI.tin('Đã lưu giờ nhắc. Nếu đã thêm lịch nhắc vào iPhone, hãy thêm lại.');
   };
 
   // ----- Sao lưu -----

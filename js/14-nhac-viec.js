@@ -34,7 +34,7 @@
 
   function theNhac(v) {
     const nay = MM.homNayISO();
-    if (v.loai === 'khoan') return `<section data-nhac="${MM.thoat(v.id)}"><div class="dau-the"><h2>${MM.thoat(v.chu)}</h2></div>${UI.hangKhoan(v.khoan, nay)}${nutHoan(v)}</section>`;
+    if (v.loai === 'khoan') return `<section data-nhac="${MM.thoat(v.id)}"><div class="dau-the"><h2>${MM.thoat(v.chu)}</h2></div>${UI.hangKhoan(v.khoan, nay)}${v.khoan.id === 'xang' ? UI.saoLuuChuNhat(nay) : ''}${nutHoan(v)}</section>`;
     if (v.loai === 'chiTieu') {
       const ds = NV.khoanTrongNgay(nay).filter((k) => k.chuKy === 'ngay').map((k) => [k.ten, !!NV.traLoi(k.id, nay)]);
       ds.push(['Chi khoản khác', NV.chiKhac(nay).length > 0 || !!NV.traLoi(NV.CHI_KHAC.id, nay)]);

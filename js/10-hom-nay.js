@@ -67,7 +67,7 @@
   function tongMuc(ngay) {
     if (UI.mucGhi === 'phatSinh') {
       const thang = ngay.slice(0, 7), n = NV.tong(NV.trongThang(thang).filter(NV.laPhatSinh)).chi;
-      return `<section class="the tong-muc" id="tongPhatSinh"><div class="dong lon"><span>Phát sinh ${MM.thangHienThi(thang).toLowerCase()}</span><b class="tien chi">${MM.tien(n)}</b></div><p class="phu">Không tính vào mức chi hằng tuần.</p></section>`;
+      return `<section class="the tong-muc" id="tongPhatSinh"><div class="dong lon"><span>Phát sinh ${MM.thangHienThi(thang).toLowerCase()}</span><b class="tien chi">${MM.tien(n)}</b></div><p class="phu">Không tính vào mức chi hằng tuần.</p>${UI.thanhMucThang(thang)}<button type="button" class="hang lien-ket" data-lam="datMucThang">Đặt mức tháng cho từng loại</button></section>`;
     }
     const x = NV.nganSachTuan(ngay);
     return x.muc ? `<section class="the tong-muc" id="tongHangTuan">${UI.thanhMuc(`Tuần ${MM.ngayNgan(MM.dauTuan(ngay))} – ${MM.ngayNgan(MM.congNgay(MM.dauTuan(ngay), 6))}`, x)}</section>` : '';
@@ -91,7 +91,7 @@
     const nhom = (id, ten, cac) => (cac.length ? `<div class="dau-the"><h2>${ten}</h2></div><div id="${id}">${cac.map((k) => hangKhoan(k, ngay)).join('')}</div>` : '');
     const tenTuan = `${MM.ngayNgan(dau)} – ${MM.ngayNgan(MM.congNgay(dau, 6))}`, ngoaiMuc = NV.mucNganSach(ngay).soTien && !NV.mucNganSach(ngay).tinhXang;
     const phatSinh = NV.tong(trongNgay.filter(NV.laPhatSinh)).chi;
-    return `${UI.tieuDe('Ghi thu chi')}${UI.dongNhac()}
+    return `${UI.tieuDe('Ghi thu chi')}${UI.canhBaoNoi()}${UI.dongNhac()}
       ${UI.chonKy(['Ngày trước', false], `<b>${ten}</b>, ${MM.ngayHienThi(ngay)}`, ['Ngày sau', ngay >= nay], 'doiNgay')}
       <button type="button" class="nut rong" id="nutChonNgay" data-lam="chonNgay">${UI.bt('but')} Ghi hoặc sửa ngày khác</button>
       <section class="bieu-ngu"><div><h2>${ngay === nay ? 'Hôm nay' : `Ngày ${MM.ngayNgan(ngay)}`} bạn đã chi những khoản nào?</h2>
@@ -99,11 +99,11 @@
       ${theThu(ngay)}${thuTuan.length ? `<div id="theThuTuan">${thuTuan.map((k) => hangKhoan(k, ngay)).join('')}</div>` : ''}
       ${UI.haiCheDo('mucGhi', [['hangTuan', 'Chi hằng tuần'], ['phatSinh', 'Phát sinh']], UI.mucGhi)}${tongMuc(ngay)}
       ${UI.mucGhi === 'hangTuan' ? `<div id="theNgay">${theoNgay.map((k) => hangKhoan(k, ngay)).join('')}</div>
-      ${nhom('theTuan', `Tuần ${tenTuan}${ngoaiMuc ? ' <small class="phu">ngoài mức tuần</small>' : ''}`, theoTuan)}${hoiPhatSinh(ngay)}`
+      ${nhom('theTuan', `Tuần ${tenTuan}${ngoaiMuc ? ' <small class="phu">ngoài mức tuần</small>' : ''}`, theoTuan)}${UI.saoLuuChuNhat(ngay)}${hoiPhatSinh(ngay)}`
     : `${nhom('theThang', `Hằng tháng, ${MM.thangHienThi(ngay.slice(0, 7)).toLowerCase()}`, theoThang)}
       ${ngay === nay ? UI.nutNhanh() : ''}${chiKhac(ngay)}
       <div class="dau-the"><h2>Thêm khoản hỏi hằng tháng</h2></div>${goiYThang()}`}
-      ${UI.nhacSaoLuu()}`;
+      ${UI.mucGhi === 'hangTuan' && UI.saoLuuChuNhat(ngay) ? '' : UI.nhacSaoLuu()}`;
   };
 
   UI.lam.mucGhi = (nut) => { UI.mucGhi = nut.dataset.v; UI.ve(); UI.$('.hai-che-do').scrollIntoView({ block: 'nearest' }); };
@@ -188,15 +188,17 @@
     UI.tin(`${k.ten}: chưa nhận`, { hoanTac: () => NV.boKhongPhatSinh(k.id, ky) });
   };
 
+  UI.moGhiKhoan = moGhiKhoan;
   function moGhiKhoan(k, ky, soTien) {
     UI.moTo(`<form data-gui="ghiKhoan" data-id="${MM.thoat(k.id)}" data-ky="${ky}"><h2 id="toTen">${MM.thoat(k.ten)}</h2>
       ${UI.oTien('soTien', k.loai === 'thu' ? 'Số tiền thực nhận' : 'Số tiền thực chi', soTien)}
-      <label>Ngày ${k.loai} thực tế <span class="phu">(tính cho ${k.chuKy === 'thang' ? MM.thangHienThi(ky.slice(0, 7)).toLowerCase() : `tuần ${MM.ngayNgan(ky)} – ${MM.ngayNgan(MM.congNgay(ky, 6))}`})</span><input type="date" name="ngay" value="${ngayXem()}" max="${MM.homNayISO()}"></label>${UI.oNgayCu}
+      <label>Ngày ${k.loai} thực tế <span class="phu">(${k.chuKy === 'ngay' ? 'khoản theo ngày, không đổi ngày' : `tính cho ${k.chuKy === 'thang' ? MM.thangHienThi(ky.slice(0, 7)).toLowerCase() : `tuần ${MM.ngayNgan(ky)} – ${MM.ngayNgan(MM.congNgay(ky, 6))}`}`})</span><input type="date" name="ngay" value="${ngayXem()}" max="${MM.homNayISO()}"${k.chuKy === 'ngay' ? ' readonly' : ''}></label>${UI.oNgayCu}
       <label>Ghi chú <input name="ghiChu" maxlength="200" autocomplete="off"></label>${UI.nutLuu('Ghi nhận')}</form>`);
     const o = UI.$('#to .o-tien'); o.focus(); o.select();
   }
   UI.gui.ghiKhoan = async (d, f) => {
     const k = MM.D.khoan.find((x) => x.id === f.dataset.id), soTien = MM.docTien(d.soTien), ky = f.dataset.ky;
+    if (k.chuKy === 'ngay') d.ngay = ky;
     const traLai = await UI.luiKhiLuu(d.ngay, soTien);
     const id = await NV.ghiKhoan(k, ky, { soTien, ngay: d.ngay, ghiChu: d.ghiChu.trim() });
     UI.dongTo(); UI.ve();

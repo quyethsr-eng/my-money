@@ -18,6 +18,10 @@
     return `<div class="ngan-sach${vuot ? ' vuot' : ''}"><div class="dong"><span>${ten}</span><span><b class="tien">${MM.tien(x.daChi)}</b> / <span class="tien">${MM.tien(x.muc)}</span></span></div>
       <div class="thanh" aria-hidden="true"><i style="width:${x.muc ? Math.min(100, (x.daChi / x.muc) * 100) : 0}%"></i></div><small>${vuot ? `Vượt ${MM.tien(-x.con)}` : `Còn ${MM.tien(x.con)}`}</small></div>`;
   };
+  // Thanh mức tháng của các danh mục phát sinh đã đặt mức.
+  UI.thanhMucThang = (thang) => NV.dmPhatSinh().map((d) => [d, NV.chiMucThang(d.id, thang)]).filter(([, x]) => x.muc).map(([d, x]) => thanh(MM.thoat(d.ten), x)).join('');
+  // Chủ nhật: đặt nút sao lưu ngay cạnh câu hỏi đổ xăng.
+  UI.saoLuuChuNhat = (ngay) => (ngay === MM.homNayISO() && MM.thu(ngay) === 7 ? UI.nhacSaoLuu() : '');
   function tuanTruoc(nay) {
     const t2 = MM.congNgay(MM.dauTuan(nay), -7), x = NV.tongKetTuan(t2);
     return `${x.cn >= MM.D.thietLap.ngayBatDau && x.muc ? `<div class="dong" id="tuanTruoc"><span>Tuần trước</span><b class="${x.con < 0 ? 'vuot' : 'thu'}">${x.con < 0 ? 'Vượt' : 'Dư'} ${MM.tien(Math.abs(x.con))}</b></div>` : ''}<button type="button" class="hang lien-ket" data-lam="moTongKetTuan">Xem tổng kết tuần</button>`;
@@ -33,7 +37,7 @@
     const hang = (id, ten, n) => `<div class="hang">${UI.hinh(id, 'chi')}<span>${ten}<small>${tong ? Math.round((n / tong) * 100) : 0}% tổng chi</small></span><span class="tien chi">${MM.tien(n)}</span></div>`;
     const dau = (ten, n, id) => `<div class="dau-the"><h2>${ten}</h2><b class="tien chi" id="${id}">${MM.tien(n)}</b></div>`;
     return `<section class="the" id="theChiPhi">${dau('Chi cố định trong tháng', tong - phatSinh, 'tqCoDinh')}${hang('caPhe', 'Cà phê', cong('caPhe'))}${hang('anSang', 'Ăn sáng', cong('anSang'))}${hang('xang', 'Xăng', cong('xang'))}</section>
-      <section class="the" id="thePhatSinh">${dau('Chi phát sinh trong tháng', phatSinh, 'tqPhatSinh')}${NV.phatSinhTheoDm(ds).map((d) => hang(d.id, MM.thoat(d.ten), d.tong)).join('') || '<p class="phu">Chưa có khoản nào.</p>'}<button type="button" class="hang lien-ket" data-lam="moHomNay" data-muc="phatSinh">Ghi khoản phát sinh</button></section>`;
+      <section class="the" id="thePhatSinh">${dau('Chi phát sinh trong tháng', phatSinh, 'tqPhatSinh')}${NV.phatSinhTheoDm(ds).map((d) => hang(d.id, MM.thoat(d.ten), d.tong)).join('') || '<p class="phu">Chưa có khoản nào.</p>'}${UI.thanhMucThang(thang) ? `<h3>Mức tháng</h3>${UI.thanhMucThang(thang)}` : ''}<button type="button" class="hang lien-ket" data-lam="moHomNay" data-muc="phatSinh">Ghi khoản phát sinh</button></section>`;
   }
   function theSapNhan(nay) {
     const ds = NV.sapNhan();
@@ -60,7 +64,7 @@
     const cho = NV.khoanTrongNgay(nay).filter((k) => { const ky = NV.ky(k, nay); return !NV.traLoi(k.id, ky) && NV.denHan(k, ky); });
     const chuaChiKhac = !NV.chiKhac(nay).length && !NV.traLoi(NV.CHI_KHAC.id, nay), soViec = cho.length + chuaChiKhac;
     const viec = (hinh, ten, phu, lop, muc = 'hangTuan') => `<button type="button" class="hang" data-lam="moHomNay" data-muc="${muc}">${hinh}<span>${ten}</span><span class="${lop}">${phu}</span>${UI.bt('phai')}</button>`;
-    return `${UI.dauTrang()}
+    return `${UI.dauTrang()}${UI.canhBaoNoi()}
       <div class="dau-the"><h1>Tổng quan</h1><select id="chonThang" aria-label="Chọn tháng">${cacThang.map((x) => `<option value="${x}"${x === thang ? ' selected' : ''}>${MM.thangHienThi(x)}</option>`).join('')}</select></div>
       <div class="ba-o">${UI.oSo('la', 'len', 'Thu tháng', MM.tien(t.thu), 'tqThu')}${UI.oSo('cam', 'xuong', 'Chi tháng', MM.tien(t.chi), 'tqChi')}${UI.oSo('xanh', 'lop', thang === thangNay ? 'Số dư' : 'Số dư cuối tháng', MM.tien(NV.soDu(cuoi)), 'soDu')}</div>
       <div class="phu"><div class="dong"><span>Chênh lệch thu chi</span><b class="tien" id="chenhLech">${t.thu > t.chi ? '+' : ''}${MM.tien(t.thu - t.chi)}</b></div><div class="dong"><span>Số dư đầu tháng ${thang.slice(5)}</span><b class="tien" id="dauThang">${MM.tien(dauKy)}</b></div>${dieuChinh ? `<div class="dong"><span>Điều chỉnh số dư</span><b class="tien" id="dieuChinhThang">${dieuChinh > 0 ? '+' : ''}${MM.tien(dieuChinh)}</b></div>` : ''}
