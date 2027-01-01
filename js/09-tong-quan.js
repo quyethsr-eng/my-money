@@ -59,16 +59,15 @@
     for (let t = thangNay; t >= dau; t = MM.congThang(t, -1)) cacThang.push(t);
     const t = NV.tong(NV.trongThang(thang));
     const cuoi = thang === thangNay ? nay : MM.congNgay(`${MM.congThang(thang, 1)}-01`, -1);
-    const dauKy = thang === dau ? MM.D.thietLap.soDuBanDau : NV.soDuDauThang(thang);
-    const dieuChinh = NV.dieuChinhKy(thang);
     const cho = NV.khoanTrongNgay(nay).filter((k) => { const ky = NV.ky(k, nay); return !NV.traLoi(k.id, ky) && NV.denHan(k, ky); });
     const chuaChiKhac = !NV.chiKhac(nay).length && !NV.traLoi(NV.CHI_KHAC.id, nay), soViec = cho.length + chuaChiKhac;
     const viec = (hinh, ten, phu, lop, muc = 'hangTuan') => `<button type="button" class="hang" data-lam="moHomNay" data-muc="${muc}">${hinh}<span>${ten}</span><span class="${lop}">${phu}</span>${UI.bt('phai')}</button>`;
     return `${UI.dauTrang()}${UI.canhBaoNoi()}
       <div class="dau-the"><h1>Tổng quan</h1><select id="chonThang" aria-label="Chọn tháng">${cacThang.map((x) => `<option value="${x}"${x === thang ? ' selected' : ''}>${MM.thangHienThi(x)}</option>`).join('')}</select></div>
       <div class="ba-o">${UI.oSo('la', 'len', 'Thu tháng', MM.tien(t.thu), 'tqThu')}${UI.oSo('cam', 'xuong', 'Chi tháng', MM.tien(t.chi), 'tqChi')}${UI.oSo('xanh', 'lop', thang === thangNay ? 'Số dư' : 'Số dư cuối tháng', MM.tien(NV.soDu(cuoi)), 'soDu')}</div>
-      <div class="phu"><div class="dong"><span>Chênh lệch thu chi</span><b class="tien" id="chenhLech">${t.thu > t.chi ? '+' : ''}${MM.tien(t.thu - t.chi)}</b></div><div class="dong"><span>Số dư đầu tháng ${thang.slice(5)}</span><b class="tien" id="dauThang">${MM.tien(dauKy)}</b></div>${dieuChinh ? `<div class="dong"><span>Điều chỉnh số dư</span><b class="tien" id="dieuChinhThang">${dieuChinh > 0 ? '+' : ''}${MM.tien(dieuChinh)}</b></div>` : ''}
+      <div class="phu"><div class="dong"><span>Chênh lệch thu chi</span><b class="tien" id="chenhLech">${t.thu > t.chi ? '+' : ''}${MM.tien(t.thu - t.chi)}</b></div>
         ${thang === thangNay ? `<button type="button" class="nut rong" id="nutDoiChieu" data-lam="doiChieu">${UI.bt('lop')} Đối chiếu với tiền thật</button>` : ''}</div>
+      ${UI.theChuyenSang(thang)}
       <section class="the" id="canXacNhan"><div class="dau-the"><h2>${UI.bt('lich')} Cần xác nhận hôm nay</h2>${soViec ? `<span class="so-viec">${soViec}</span>` : ''}</div>
         ${soViec ? cho.map((k) => { const m = NV.muc(k, NV.ky(k, nay)); return viec(UI.hinh(k.danhMucId, k.loai), MM.thoat(k.ten), m.soTien ? MM.tien(m.soTien) : 'Chưa xác nhận', m.soTien ? `tien ${k.loai}` : 'phu', k.chuKy === 'thang' ? 'phatSinh' : 'hangTuan'); }).join('')
           + (chuaChiKhac ? viec(UI.hinh('', 'chi'), 'Khoản chi khác', 'Chưa xác nhận', 'phu') : '') : '<p class="thu"><b>✓ Đã xác nhận đủ.</b></p>'}</section>

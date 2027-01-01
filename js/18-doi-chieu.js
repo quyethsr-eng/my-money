@@ -35,6 +35,24 @@
     UI.dongTo(); UI.ve(); UI.tin('Đã xóa khoản điều chỉnh.', { hoanTac });
   };
 
+  // Thẻ tiền của tháng: dư tháng trước chuyển sang + thu − chi = còn lại. Chỉ để xem, không tạo giao dịch.
+  UI.theChuyenSang = (thang) => {
+    const x = NV.chuyenSang(thang), t = x.thangTruoc, nay = thang === MM.homNayISO().slice(0, 7);
+    const dc = (n, id = '') => (n ? `<div class="dong"><span>Điều chỉnh số dư</span><b class="tien"${id}>${coDau(n)}</b></div>` : '');
+    return `<section class="the" id="theChuyenSang"><div class="dau-the"><h2>Tiền chi tiêu ${MM.thangHienThi(thang).toLowerCase()}</h2></div>
+      <div class="dong chuyen-sang"><b>${x.ten}</b><b class="tien ${x.soTien < 0 ? 'chi' : 'thu'}" id="dauThang">${MM.tien(x.soTien)}</b><small>${t ? `Tự tính đến hết ngày ${MM.ngayHienThi(x.tinhDen)}, không cần nhập tay` : `Đã nhập khi bắt đầu dùng app, ${MM.ngayHienThi(MM.D.thietLap.ngayBatDau)}`}</small></div>
+      ${dong('Thu trong tháng', coDau(x.thu))}${dc(x.dieuChinh, ' id="dieuChinhThang"')}
+      <div class="dong"><span>Tổng tiền để chi</span><b class="tien" id="csDuocChi">${MM.tien(x.duocChi)}</b></div>${dong('Đã chi', MM.tien(-x.chi))}
+      <div class="dong lon"><span>${nay ? 'Còn lại' : 'Còn lại cuối tháng'}</span><b class="tien ${x.con < 0 ? 'chi' : 'thu'}" id="csCon">${MM.tien(x.con)}</b></div>
+      ${t ? `<details><summary>${x.soTien < 0 ? 'Khoản thiếu' : 'Tiền dư'} này từ đâu?</summary>${dong(`Đầu ${MM.thangHienThi(t.thang).toLowerCase()}`, MM.tien(t.dau))}${dong('Thu trong tháng đó', coDau(t.thu))}${dong('Chi trong tháng đó', MM.tien(-t.chi))}${dc(t.dieuChinh)}${dong('Chuyển sang', MM.tien(x.soTien))}
+      <p class="phu">Đừng ghi thêm khoản thu cho số tiền này, vì sẽ bị cộng hai lần. Sửa giao dịch tháng trước thì số chuyển sang tự đổi theo. Mức chi hằng tuần không đổi.</p></details>` : ''}</section>`;
+  };
+  // Dòng ghi chú ở cuối danh sách giao dịch của tháng (màn Lịch, Danh sách).
+  UI.hangChuyenSang = (thang) => {
+    const x = NV.chuyenSang(thang);
+    return x.thangTruoc ? `<section class="the" id="hangChuyenSang"><div class="dong chuyen-sang"><b>${x.ten}</b><b class="tien ${x.soTien < 0 ? 'chi' : 'thu'}">${MM.tien(x.soTien)}</b><small>App tự tính, không phải khoản thu nên không nằm trong tổng thu</small></div></section>` : '';
+  };
+
   UI.theDuBao = () => {
     const x = NV.duBao(), khung = (ruot) => `<section class="the" id="theDuBao"><div class="dau-the"><h2>Dự báo cuối tháng</h2><span class="phu">ước tính</span></div>${ruot}</section>`;
     if (!x.du) return khung(`<p class="phu">Chưa đủ dữ liệu. Cần ít nhất ${NV.SO_NGAY_DU_BAO} ngày và có khoản chi trong tháng này.</p>`);

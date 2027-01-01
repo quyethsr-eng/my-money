@@ -41,6 +41,10 @@
     const laNam = ky.length === 4, tt = [];
     const tongHop = [[{ value: `MY MONEY – Báo cáo ${ten}`, fontWeight: 'bold', fontSize: 14 }], [chu(`Lập ngày ${MM.ngayHienThi(MM.homNayISO())}. Đơn vị: đồng.`)], [],
       dau(['Chỉ tiêu', 'Số tiền']), ...[['Tổng thu', b.thu], ['Tổng chi', b.chi], ['Chênh lệch', b.lech], ['Chi cố định', b.coDinh], ['Chi phát sinh', b.phatSinh], ['Trong đó chi cho con', b.choCon], ...(b.dieuChinh ? [['Điều chỉnh số dư (không tính vào thu, chi)', b.dieuChinh]] : [])].map(([t, n]) => [chu(t), so(n)])];
+    if (ky.length === 7) {
+      const x = NV.chuyenSang(ky);
+      tongHop.push([], [chu(x.ten), so(x.soTien), ...(x.tinhDen ? [chu(`Tự tính đến hết ${MM.ngayHienThi(x.tinhDen)}`)] : [])], [chu('Tổng tiền để chi trong tháng'), so(x.duocChi)], [chu('Còn lại'), so(x.con, true)]);
+    }
     if (laNam) {
       const m = NV.muoiHaiThang(ky);
       tongHop.push([chu('Tháng chi cao nhất'), so(m.cao.chi), chu(tenThang(m.cao.thang))]);
@@ -104,9 +108,10 @@
     const anh = (tao, rong, cao) => `<img src="${UI.anhBieuDo(tao, rong, cao, o)}" width="${rong}" height="${cao}" alt="">`;
     const chiCo = b.chiDm.filter((d) => d.tong || NV.DM_GOC.includes(d.id)).sort((x, y) => y.tong - x.tong);
     const cot = laNam ? BD.thuChi(m.thang.map((x) => `T${+x.thang.slice(5)}`), m.thang.map((x) => x.thu), m.thang.map((x) => x.chi)) : BD.cotChi(NV.chiTheoNgay(ky).map((_, i) => String(i + 1)), NV.chiTheoNgay(ky));
-    const nam = NV.cacNam();
+    const nam = NV.cacNam(), cs = laNam ? null : NV.chuyenSang(ky);
     o.innerHTML = `<h1>MY MONEY – Báo cáo ${tenKy(ky).toLowerCase()}</h1><p>Lập ngày ${MM.ngayHienThi(MM.homNayISO())}. Chỉ gồm giao dịch đã xác nhận.</p>
       ${bang(['Tổng thu', 'Tổng chi', 'Chênh lệch', 'Chi cố định', 'Chi phát sinh', 'Chi cho con'], [[b.thu, b.chi, b.lech, b.coDinh, b.phatSinh, b.choCon].map(t)])}${b.dieuChinh ? `<p>Điều chỉnh số dư (không tính vào thu, chi): ${t(b.dieuChinh)}.</p>` : ''}
+      ${cs ? bang([cs.ten, 'Tổng tiền để chi trong tháng', 'Còn lại'], [[cs.soTien, cs.duocChi, cs.con].map(t)]) : ''}
       <h2>${laNam ? 'Thu chi 12 tháng' : 'Chi theo ngày'}</h2>${anh(cot, 660, 210)}
       ${laNam ? `${bang(['Tháng', 'Tổng thu', 'Tổng chi', 'Chênh lệch'], m.thang.map((x) => [tenThang(x.thang), t(x.thu), t(x.chi), t(x.lech)]), ['Tổng năm', t(b.thu), t(b.chi), t(b.lech)])}<p>Tháng chi cao nhất: ${tenThang(m.cao.thang)} (${t(m.cao.chi)}).${m.soThang > 1 ? ` Tháng chi thấp nhất: ${tenThang(m.thap.thang)} (${t(m.thap.chi)}).` : ''}</p>` : ''}
       <h2>Chi theo danh mục</h2><div class="in-hai">${b.chi ? anh(BD.vanh(b.chiDm, b.chi), 200, 200) : ''}${bang(['Danh mục', 'Số tiền', 'Tỷ lệ'], chiCo.map((d) => [`<i class="cham" style="background:var(${BD.mauDm(d.id)})"></i> ${MM.thoat(d.ten)}`, t(d.tong), UI.phanTram(d.tong, b.chi)]))}</div>

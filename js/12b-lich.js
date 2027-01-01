@@ -40,7 +40,7 @@
       <div class="dau-the"><h2>${chon ? `Ngày ${MM.ngayHienThi(chon)}` : 'Cả tháng'}</h2>${chon ? '<button type="button" class="lien-ket" data-lam="boChonNgay">Xem cả tháng</button>' : ''}</div>
       <div class="ba-o">${UI.oSo('la', 'len', 'Thu', MM.tien(t.thu), 'lichThu')}${UI.oSo('cam', 'xuong', 'Chi', MM.tien(t.chi), 'lichChi')}${UI.oSo('xanh', 'lop', 'Chênh lệch', coDau(t.thu - t.chi), 'lichLech')}</div>
       ${chon ? `<p><button type="button" class="nut rong" data-lam="ghiNgayLich">${UI.bt('but')} Mở bảng ghi của ngày này</button></p>` : ''}
-      ${ds || `<p class="the giua phu">${chon ? 'Ngày này' : 'Tháng này'} chưa có giao dịch nào.</p>`}`;
+      ${ds || `<p class="the giua phu">${chon ? 'Ngày này' : 'Tháng này'} chưa có giao dịch nào.</p>`}${chon ? '' : UI.hangChuyenSang(thang)}`;
   };
 
   UI.lam.doiThangLich = (nut) => {

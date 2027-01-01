@@ -35,6 +35,19 @@
     return () => suaDs('dieuChinh', (ds) => (ds.some((x) => x.id === id) ? null : [...ds, cu].sort((a, b) => a.luc - b.luc)));
   };
 
+  // ----- Tiền dư tháng trước chuyển sang -----
+  // Luôn tính lại từ giao dịch, không ghi thành khoản thu, nên không bao giờ cộng hai lần; sửa tháng cũ thì số chuyển sang tự đổi theo.
+  // Tháng đầu dùng app không có tháng trước: lấy số dư ban đầu.
+  const trongKy = (thang) => { const t = NV.tong(NV.trongThang(thang)); return { thu: t.thu, chi: t.chi, dieuChinh: NV.dieuChinhKy(thang) }; };
+  const dauKy = (thang) => (thang <= MM.D.thietLap.ngayBatDau.slice(0, 7) ? MM.D.thietLap.soDuBanDau || 0 : NV.soDuDauThang(thang));
+  NV.chuyenSang = (thang) => {
+    const dauTien = thang <= MM.D.thietLap.ngayBatDau.slice(0, 7), truoc = MM.congThang(thang, -1), soTien = dauKy(thang), x = trongKy(thang);
+    const duocChi = soTien + x.thu + x.dieuChinh;
+    return { thang, soTien, ...x, duocChi, con: duocChi - x.chi,
+      ten: dauTien ? 'Số dư ban đầu' : `${soTien < 0 ? 'Thiếu' : 'Dư'} ${MM.thangHienThi(truoc).toLowerCase()} chuyển sang`,
+      tinhDen: dauTien ? null : cuoiThang(truoc), thangTruoc: dauTien ? null : { thang: truoc, dau: dauKy(truoc), ...trongKy(truoc) } };
+  };
+
   // ----- Dự báo cuối tháng này -----
   // Khoản tuần, tháng chưa trả lời mà hạn rơi vào từ kỳ này đến hết tháng.
   function dinhKyConLai(nay, cuoi) {
