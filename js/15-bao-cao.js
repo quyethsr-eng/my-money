@@ -62,9 +62,9 @@
 
   function veThang(ky) {
     const b = NV.baoCao(ky);
-    if (!b.ds.length) return `<p class="the giua">Tháng này chưa có giao dịch nào.</p>${theDieuChinh(b)}${theThoiQuen(ky)}<section class="the">${nutKhoang}</section>`;
+    if (!b.ds.length) return `<p class="the giua">Tháng này chưa có giao dịch nào.</p>${UI.theChuyenSang(ky)}${theDieuChinh(b)}${theThoiQuen(ky)}<section class="the">${nutKhoang}</section>`;
     const ngay = NV.chiTheoNgay(ky);
-    return `${baO(b)}${theDieuChinh(b)}${theNhomChi(b)}${theThoiQuen(ky)}${theSoSanh(ky)}${b.chi ? the('Chi theo ngày', UI.oBieuDo(`Chi từng ngày trong ${MM.thangHienThi(ky)}`, 190, BD.cotChi(ngay.map((_, i) => String(i + 1)), ngay, (i) => `Ngày ${i + 1}/${ky.slice(5)}`))) : ''}${theCoCau(b)}${nutXuat()}`;
+    return `${baO(b)}${UI.theChuyenSang(ky)}${theDieuChinh(b)}${theNhomChi(b)}${theThoiQuen(ky)}${theSoSanh(ky)}${b.chi ? the('Chi theo ngày', UI.oBieuDo(`Chi từng ngày trong ${MM.thangHienThi(ky)}`, 190, BD.cotChi(ngay.map((_, i) => String(i + 1)), ngay, (i) => `Ngày ${i + 1}/${ky.slice(5)}`))) : ''}${theCoCau(b)}${nutXuat()}`;
   }
 
   // Bảng hẹp trên iPhone: bỏ chữ "đ"; số từ 100 triệu ghi gọn để không cuộn ngang.
