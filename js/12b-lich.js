@@ -37,10 +37,11 @@
     return `${UI.tieuDe('Lịch')}${UI.haiCheDo('chuyen', [['lich', 'Lịch tháng'], ['lichSu', 'Danh sách']], 'lich')}
       ${UI.chonKy(['Tháng trước', thang <= batDau.slice(0, 7)], `<b>${MM.thangHienThi(thang)}</b>`, ['Tháng sau', thang >= thangNay], 'doiThangLich')}
       <section class="lich"><div class="ten-thu" aria-hidden="true">${['T2', 'T3', 'T4', 'T5', 'T6', '<i class="t7">T7</i>', '<i class="cn">CN</i>'].map((x) => `<span>${x}</span>`).join('')}</div><div class="cac-ngay">${o}</div></section>
+      ${UI.hangChuyenSang(thang, chon)}
       <div class="dau-the"><h2>${chon ? `Ngày ${MM.ngayHienThi(chon)}` : 'Cả tháng'}</h2>${chon ? '<button type="button" class="lien-ket" data-lam="boChonNgay">Xem cả tháng</button>' : ''}</div>
       <div class="ba-o">${UI.oSo('la', 'len', 'Thu', MM.tien(t.thu), 'lichThu')}${UI.oSo('cam', 'xuong', 'Chi', MM.tien(t.chi), 'lichChi')}${UI.oSo('xanh', 'lop', 'Chênh lệch', coDau(t.thu - t.chi), 'lichLech')}</div>
       ${chon ? `<p><button type="button" class="nut rong" data-lam="ghiNgayLich">${UI.bt('but')} Mở bảng ghi của ngày này</button></p>` : ''}
-      ${ds || `<p class="the giua phu">${chon ? 'Ngày này' : 'Tháng này'} chưa có giao dịch nào.</p>`}${chon ? '' : UI.hangChuyenSang(thang)}`;
+      ${ds || `<p class="the giua phu">${chon ? 'Ngày này' : 'Tháng này'} chưa có giao dịch nào.</p>`}`;
   };
 
   UI.lam.doiThangLich = (nut) => {

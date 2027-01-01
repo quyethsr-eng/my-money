@@ -47,10 +47,12 @@
       ${t ? `<details><summary>${x.soTien < 0 ? 'Khoản thiếu' : 'Tiền dư'} này từ đâu?</summary>${dong(`Đầu ${MM.thangHienThi(t.thang).toLowerCase()}`, MM.tien(t.dau))}${dong('Thu trong tháng đó', coDau(t.thu))}${dong('Chi trong tháng đó', MM.tien(-t.chi))}${dc(t.dieuChinh)}${dong('Chuyển sang', MM.tien(x.soTien))}
       <p class="phu">Đừng ghi thêm khoản thu cho số tiền này, vì sẽ bị cộng hai lần. Sửa giao dịch tháng trước thì số chuyển sang tự đổi theo. Mức chi hằng tuần không đổi.</p></details>` : ''}</section>`;
   };
-  // Dòng ghi chú ở cuối danh sách giao dịch của tháng (màn Lịch, Danh sách).
-  UI.hangChuyenSang = (thang) => {
-    const x = NV.chuyenSang(thang);
-    return x.thangTruoc ? `<section class="the" id="hangChuyenSang"><div class="dong chuyen-sang"><b>${x.ten}</b><b class="tien ${x.soTien < 0 ? 'chi' : 'thu'}">${MM.tien(x.soTien)}</b><small>App tự tính, không phải khoản thu nên không nằm trong tổng thu</small></div></section>` : '';
+  // Thẻ gọn ở màn Lịch, Danh sách: tiền dư chuyển sang và số còn lại đến hết ngày đang xem (ngay rỗng = cả tháng).
+  UI.hangChuyenSang = (thang, ngay = null) => {
+    const x = NV.chuyenSang(thang), con = ngay ? NV.soDu(ngay) : x.con, nay = MM.homNayISO();
+    const ten = ngay ? (ngay === nay ? 'Còn lại hôm nay' : `Còn lại hết ngày ${MM.ngayNgan(ngay)}`) : thang === nay.slice(0, 7) ? 'Còn lại' : 'Còn lại cuối tháng';
+    return `<section class="the" id="hangChuyenSang"><div class="dong chuyen-sang"><b>${x.ten}</b><b class="tien ${x.soTien < 0 ? 'chi' : 'thu'}">${MM.tien(x.soTien)}</b><small>${x.thangTruoc ? 'Đã tự cộng vào tiền để chi tháng này, không cần nhập tay' : 'Đã nhập khi bắt đầu dùng app'}</small></div>
+      <div class="dong lon"><span>${ten}</span><b class="tien ${con < 0 ? 'chi' : 'thu'}" id="lichCon">${MM.tien(con)}</b></div></section>`;
   };
 
   UI.theDuBao = () => {
