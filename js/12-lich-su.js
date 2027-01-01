@@ -18,12 +18,12 @@
     const trongThang = theoKhoang ? MM.D.giaoDich.filter((g) => (!loc.tu || g.ngay >= loc.tu) && (!loc.den || g.ngay <= loc.den)) : NV.trongThang(thangXem());
     const ds = trongThang.filter((g) => (!loc.loai || g.loai === loc.loai) && (!loc.dm || g.danhMucId === loc.dm) && g.soTien >= tienTu && g.soTien <= tienDen
       && (!tim || MM.boDau(`${NV.danhMuc(g.danhMucId).ten} ${g.noiDung} ${g.ghiChu}`).includes(tim)));
-    if (!trongThang.length && !theoKhoang) return '<div class="the giua"><p>Tháng này chưa có giao dịch nào.</p><button type="button" class="nut" data-lam="themPhatSinh">Ghi thu chi</button></div>' + ghiChu;
+    if (!trongThang.length && !theoKhoang) return ghiChu + '<div class="the giua"><p>Tháng này chưa có giao dịch nào.</p><button type="button" class="nut" data-lam="themPhatSinh">Ghi thu chi</button></div>';
     if (!ds.length) return '<div class="the giua"><p>Không tìm thấy giao dịch phù hợp.</p><button type="button" class="nut" data-lam="xoaLoc">Xóa lọc</button></div>';
     const t = NV.tong(ds), nhom = new Map();
     ds.slice(0, TOI_DA).forEach((g) => nhom.set(g.ngay, [...(nhom.get(g.ngay) || []), g]));
-    return `<section id="tongThang"><div class="ba-o hai">${UI.oSo('la', 'len', 'Tổng thu', MM.tien(t.thu), 'lsThu')}${UI.oSo('cam', 'xuong', 'Tổng chi', MM.tien(t.chi), 'lsChi')}</div><p class="phu">${theoKhoang ? `Từ ${loc.tu ? MM.ngayHienThi(loc.tu) : 'đầu'} đến ${loc.den ? MM.ngayHienThi(loc.den) : 'nay'}. ` : ''}Hiển thị ${ds.length} / ${trongThang.length} giao dịch${ds.length > TOI_DA ? `, liệt kê ${TOI_DA} khoản mới nhất` : ''}</p></section>
-      ${[...nhom].map(([ngay, x]) => `<section class="the"><h2>${MM.TEN_THU[MM.thu(ngay)]}, ${MM.ngayHienThi(ngay)}</h2>${x.map((g) => UI.hangGiaoDich(g)).join('')}</section>`).join('')}${ghiChu}`;
+    return `${ghiChu}<section id="tongThang"><div class="ba-o hai">${UI.oSo('la', 'len', 'Tổng thu', MM.tien(t.thu), 'lsThu')}${UI.oSo('cam', 'xuong', 'Tổng chi', MM.tien(t.chi), 'lsChi')}</div><p class="phu">${theoKhoang ? `Từ ${loc.tu ? MM.ngayHienThi(loc.tu) : 'đầu'} đến ${loc.den ? MM.ngayHienThi(loc.den) : 'nay'}. ` : ''}Hiển thị ${ds.length} / ${trongThang.length} giao dịch${ds.length > TOI_DA ? `, liệt kê ${TOI_DA} khoản mới nhất` : ''}</p></section>
+      ${[...nhom].map(([ngay, x]) => `<section class="the"><h2>${MM.TEN_THU[MM.thu(ngay)]}, ${MM.ngayHienThi(ngay)}</h2>${x.map((g) => UI.hangGiaoDich(g)).join('')}</section>`).join('')}`;
   }
 
   UI.man.lichSu = () => {

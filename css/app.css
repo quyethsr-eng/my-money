@@ -292,4 +292,3 @@ summary { min-height: 44px; padding: 10px 0; color: var(--mau-chinh); font-weigh
 /* Dòng tiền dư tháng trước chuyển sang */
 .chuyen-sang { align-items: baseline; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid var(--mau-vien); } .chuyen-sang .tien { font-size: 19px; white-space: nowrap; }
 .dong.chuyen-sang > small { flex: 1 1 100%; margin: 0; color: var(--mau-chu-phu); font-size: 14px; }
-#hangChuyenSang .chuyen-sang { border: 0; margin: 0; padding: 4px 0; }
